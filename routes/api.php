@@ -57,6 +57,8 @@ Route::middleware(['integration.auth'])->prefix('integracion')->group(function (
 
     Route::post('facturas', [IntegrationController::class, 'emitirFactura'])
         ->middleware('integration.permission:integracion.facturas.emitir');
+    Route::post('v2/facturas', [IntegrationController::class, 'emitirFacturaV2'])
+        ->middleware('integration.permission:integracion.facturas.emitir');
     Route::patch('facturas/{factura}/anular', [IntegrationController::class, 'anularFactura'])
         ->middleware('integration.permission:integracion.facturas.anular');
     Route::patch('facturas/{factura}/revertir-anulacion', [IntegrationController::class, 'revertirFactura'])

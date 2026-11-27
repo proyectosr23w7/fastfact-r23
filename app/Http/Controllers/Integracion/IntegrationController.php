@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Integracion;
 
+use App\Actions\Facturacion\PrepararDetallesFacturaPorArticuloAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ArticuloResource;
 use App\Http\Resources\ClienteResource;
@@ -218,6 +219,34 @@ class IntegrationController extends Controller
         ], 201);
     }
 
+    public function emitirFacturaV2(Request $request, PrepararDetallesFacturaPorArticuloAction $prepararDetalles): JsonResponse
+    {
+        [$sucursalId, $puntoVentaId] = $this->contextoOperativo($request);
+
+        $data = Validator::make(
+            array_merge($request->all(), [
+                'sucursal_id' => $sucursalId,
+                'punto_venta_id' => $puntoVentaId,
+                'origen' => $request->input('origen', 'integracion'),
+            ]),
+            $this->facturaPorArticuloRules(),
+            [
+                'detalles.*.array' => 'Cada detalle solo admite articulo_id, cantidad, precio_unitario y monto_descuento.',
+                'detalles.*.articulo_id.exists' => 'El producto no existe o esta inactivo.',
+            ],
+        )->validate();
+
+        $data['detalles'] = $prepararDetalles($data['detalles']);
+        $data = Validator::make($data, $this->facturaRules())->validate();
+        $factura = $this->facturaDirectaService->emitir($data, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Factura emitida correctamente desde integracion.',
+            'data' => FacturaResource::make($factura)->resolve(),
+        ], 201);
+    }
+
     public function anularFactura(Request $request, Factura $factura): JsonResponse
     {
         $this->facturaService->autorizarAcceso($factura, $request->user());
@@ -393,6 +422,24 @@ class IntegrationController extends Controller
                 $validator->errors()->add('nit_ci', 'El numero de documento debe ser distinto de 0 para emitir factura.');
             }
         })->validate();
+    }
+
+    private function facturaPorArticuloRules(): array
+    {
+        $rules = $this->facturaRules();
+        foreach (array_keys($rules) as $field) {
+            if (str_starts_with($field, 'detalles.*.')) {
+                unset($rules[$field]);
+            }
+        }
+
+        return array_merge($rules, [
+            'detalles.*' => ['required', 'array:articulo_id,cantidad,precio_unitario,monto_descuento'],
+            'detalles.*.articulo_id' => ['required', 'integer', Rule::exists('articulos', 'id')->where('estado', true)],
+            'detalles.*.cantidad' => ['required', 'numeric', 'gt:0'],
+            'detalles.*.precio_unitario' => ['required', 'numeric', 'gt:0'],
+            'detalles.*.monto_descuento' => ['required', 'numeric', 'gte:0'],
+        ]);
     }
 
     private function facturaRules(): array
