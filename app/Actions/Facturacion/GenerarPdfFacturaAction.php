@@ -5,6 +5,7 @@ namespace App\Actions\Facturacion;
 use App\Helpers\BoliviaPdfHelper;
 use App\Models\Configuracion\Empresa;
 use App\Models\Factura;
+use Illuminate\Support\Str;
 
 class GenerarPdfFacturaAction
 {
@@ -269,7 +270,7 @@ class GenerarPdfFacturaAction
         $pdf->SetY($y + 5);
         $pdf->MultiCell(70, 5, BoliviaPdfHelper::text($factura->sucursal?->direccion ?: $empresa?->direccion ?: '-'), 0, 'C');
         $pdf->Cell(70, 5, BoliviaPdfHelper::text('Teléfono: '.($factura->sucursal?->telefono ?: $empresa?->telefono ?: '-')), 0, 1, 'C');
-        $pdf->Cell(70, 5, BoliviaPdfHelper::text($municipio), 0, 1, 'C');
+        $pdf->MultiCell(70, 5, BoliviaPdfHelper::text($municipio), 0, 'C');
 
         if ($factura->ambiente_facturacion === 'piloto') {
             $pdf->SetTextColor(215, 215, 215);
@@ -460,8 +461,12 @@ class GenerarPdfFacturaAction
         $municipio = trim((string) ($factura->sucursal?->municipio ?? ''));
 
         $municipio = $municipio !== '' ? mb_strtoupper($municipio) : 'LA PAZ';
+        $departamento = mb_strtoupper(trim((string) ($factura->sucursal?->departamento ?? '')));
+        $departamento = $departamento !== '' ? $departamento : 'LA PAZ';
 
-        return $municipio.' - BOLIVIA';
+        return $municipio
+            .(Str::ascii($municipio) === Str::ascii($departamento) ? '' : ' - '.$departamento)
+            .' - BOLIVIA';
     }
 
     private function extractLeyendaFromXml(string $xml): string

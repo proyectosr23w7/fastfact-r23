@@ -14,6 +14,7 @@ class SucursalResource extends JsonResource
             'codigo' => (int) $this->codigo,
             'nombre' => $this->nombre,
             'municipio' => $this->municipio,
+            'departamento' => $this->departamento,
             'direccion' => $this->direccion,
             'telefono' => $this->telefono,
             'estado' => (bool) $this->estado,

@@ -90,8 +90,8 @@
       "_icons-TXf04xOS.js"
     ]
   },
-  "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-CVQ3lO87.js": {
-    "file": "assets/SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-CVQ3lO87.js",
+  "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-b5IZD2yj.js": {
+    "file": "assets/SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-b5IZD2yj.js",
     "name": "SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_framework-CKEgRTuc.js",
@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-Df4DK5Mv.js",
+    "file": "assets/app-P4ZTbMhR.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -462,7 +462,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-FnN0z-Qp.js",
+    "file": "assets/Appearance-cVsWaLRr.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -571,12 +571,12 @@
     ]
   },
   "resources/js/src/views/configuracion/PuntoVentaView.vue": {
-    "file": "assets/PuntoVentaView-D2XbkfKS.js",
+    "file": "assets/PuntoVentaView-DLyRnwi1.js",
     "name": "PuntoVentaView",
     "src": "resources/js/src/views/configuracion/PuntoVentaView.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-CVQ3lO87.js",
+      "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-b5IZD2yj.js",
       "_framework-CKEgRTuc.js",
       "_InputError.vue_vue_type_script_setup_true_lang-OJ_LiBm8.js",
       "_ui-kit-CKGZFFeV.js",
@@ -590,12 +590,12 @@
     ]
   },
   "resources/js/src/views/configuracion/SucursalView.vue": {
-    "file": "assets/SucursalView-DL3YU8WN.js",
+    "file": "assets/SucursalView-CvTTQB-a.js",
     "name": "SucursalView",
     "src": "resources/js/src/views/configuracion/SucursalView.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-CVQ3lO87.js",
+      "_SucursalesPuntosVentaWorkspace.vue_vue_type_script_setup_true_lang-b5IZD2yj.js",
       "_framework-CKEgRTuc.js",
       "_InputError.vue_vue_type_script_setup_true_lang-OJ_LiBm8.js",
       "_ui-kit-CKGZFFeV.js",

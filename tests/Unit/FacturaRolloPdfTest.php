@@ -86,3 +86,18 @@ test('summary ticket retains its existing square size', function () {
     expect($pdf->GetPageWidth())->toEqualWithDelta(85, 0.01);
     expect($pdf->GetPageHeight())->toEqualWithDelta(85, 0.01);
 });
+
+test('full invoice formats print the municipality and a different department', function ($formato) {
+    BoliviaPdfHelper::bootLibraries();
+    $factura = facturaParaPruebaRollo(1);
+    $factura->sucursal->municipio = 'TUPIZA';
+    $factura->sucursal->departamento = 'POTOSI';
+    $empresa = new Empresa(['razon_social' => 'EMPRESA DE PRUEBA', 'nit' => '123456789']);
+    $action = new GenerarPdfFacturaAction;
+    $pdf = $formato === 'rollo'
+        ? (new ReflectionMethod($action, 'buildRollo'))->invoke($action, $factura, $empresa)
+        : (new ReflectionMethod($action, 'buildHoja'))->invoke($action, $factura, $empresa, $formato);
+    $pdf->SetCompression(false);
+
+    expect(BoliviaPdfHelper::output($pdf))->toContain('TUPIZA - POTOSI - BOLIVIA');
+})->with(['carta', 'media_carta', 'rollo']);

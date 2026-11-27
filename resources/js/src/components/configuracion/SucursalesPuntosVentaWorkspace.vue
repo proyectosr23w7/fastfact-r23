@@ -39,6 +39,7 @@ type Sucursal = {
     codigo: number;
     nombre: string;
     municipio: string | null;
+    departamento: string;
     direccion: string | null;
     telefono: string | null;
     estado: boolean;
@@ -51,7 +52,12 @@ type PuntoVenta = {
     codigo: number;
     nombre: string;
     descripcion: string | null;
-    tipo_impresion: 'carta' | 'media_carta' | 'ticket' | 'rollo' | 'comprobante';
+    tipo_impresion:
+        | 'carta'
+        | 'media_carta'
+        | 'ticket'
+        | 'rollo'
+        | 'comprobante';
     estado: boolean;
     cuis_vigente?: {
         codigo: string;
@@ -105,10 +111,23 @@ const confirmAction = ref<ConfirmAction | null>(null);
 const sucursalForm = reactive({
     codigo: 1,
     municipio: 'LA PAZ',
+    departamento: 'LA PAZ',
     direccion: '',
     telefono: '',
     estado: true,
 });
+
+const departamentos = [
+    'BENI',
+    'CHUQUISACA',
+    'COCHABAMBA',
+    'LA PAZ',
+    'ORURO',
+    'PANDO',
+    'POTOSI',
+    'SANTA CRUZ',
+    'TARIJA',
+];
 
 const puntoForm = reactive({
     sucursal_id: '' as string | number,
@@ -179,6 +198,7 @@ const filteredSucursales = computed(() => {
             sucursal.codigo,
             sucursal.nombre,
             sucursal.municipio,
+            sucursal.departamento,
             sucursal.direccion,
             sucursal.telefono,
         ].some((value) => normalize(value).includes(query));
@@ -319,6 +339,7 @@ const resetSucursalForm = () => {
     sucursalErrors.value = {};
     sucursalForm.codigo = 1;
     sucursalForm.municipio = 'LA PAZ';
+    sucursalForm.departamento = 'LA PAZ';
     sucursalForm.direccion = '';
     sucursalForm.telefono = '';
     sucursalForm.estado = true;
@@ -339,6 +360,7 @@ const openEditSucursal = (sucursal: Sucursal) => {
     sucursalErrors.value = {};
     sucursalForm.codigo = Number(sucursal.codigo);
     sucursalForm.municipio = sucursal.municipio ?? 'LA PAZ';
+    sucursalForm.departamento = sucursal.departamento || 'LA PAZ';
     sucursalForm.direccion = sucursal.direccion ?? '';
     sucursalForm.telefono = sucursal.telefono ?? '';
     sucursalForm.estado = Boolean(sucursal.estado);
@@ -353,6 +375,7 @@ const saveSucursal = async () => {
         const payload = {
             codigo: Number(sucursalForm.codigo),
             municipio: sucursalForm.municipio,
+            departamento: sucursalForm.departamento,
             direccion: sucursalForm.direccion,
             telefono: sucursalForm.telefono,
             estado: sucursalForm.estado,
@@ -468,6 +491,7 @@ const requestToggleSucursal = (sucursal: Sucursal) => {
             await sucursalService.update(sucursal.id, {
                 codigo: Number(sucursal.codigo),
                 municipio: sucursal.municipio ?? 'LA PAZ',
+                departamento: sucursal.departamento || 'LA PAZ',
                 direccion: sucursal.direccion ?? '',
                 telefono: sucursal.telefono ?? '',
                 estado: nextState,
@@ -726,7 +750,9 @@ onMounted(() => load());
                         class="company-select h-11"
                     >
                         <option value="todos">Todos</option>
-                        <option value="ticket">Ticket resumido (85 × 85 mm)</option>
+                        <option value="ticket">
+                            Ticket resumido (85 × 85 mm)
+                        </option>
                         <option value="rollo">Rollo con detalle (80 mm)</option>
                         <option value="comprobante">
                             Comprobante compacto (80 mm)
@@ -1349,6 +1375,15 @@ onMounted(() => load());
                                 </dd>
                             </div>
                             <div class="flex items-start justify-between gap-4">
+                                <dt class="font-semibold">Departamento</dt>
+                                <dd class="text-right text-muted-foreground">
+                                    {{
+                                        selectedSucursal.departamento ||
+                                        'LA PAZ'
+                                    }}
+                                </dd>
+                            </div>
+                            <div class="flex items-start justify-between gap-4">
                                 <dt class="font-semibold">Direccion</dt>
                                 <dd class="text-right text-muted-foreground">
                                     {{
@@ -1602,6 +1637,30 @@ onMounted(() => load());
                             </p>
                             <InputError
                                 :message="sucursalErrors.municipio?.[0]"
+                            />
+                        </div>
+                        <div class="company-field md:col-span-2">
+                            <Label
+                                for="sucursal-departamento"
+                                class="company-label"
+                                >Departamento</Label
+                            >
+                            <select
+                                id="sucursal-departamento"
+                                v-model="sucursalForm.departamento"
+                                class="company-select"
+                                required
+                            >
+                                <option
+                                    v-for="departamento in departamentos"
+                                    :key="departamento"
+                                    :value="departamento"
+                                >
+                                    {{ departamento }}
+                                </option>
+                            </select>
+                            <InputError
+                                :message="sucursalErrors.departamento?.[0]"
                             />
                         </div>
                         <div class="company-field md:col-span-2">
