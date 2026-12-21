@@ -11,7 +11,7 @@ class SiatSoapTransportService
 {
     public function call(array $endpoint, string $operation, mixed $payload = null, array $auth = []): array
     {
-        if (! class_exists(SoapClient::class)) {
+        if (! class_exists(SoapClient::class) || ! class_exists(SoapVar::class)) {
             return [
                 'success' => false,
                 'code' => 'SOAP_EXTENSION_MISSING',

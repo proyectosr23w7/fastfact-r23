@@ -772,6 +772,13 @@ class SiatClientService
 
     private function callWithFallback(array $endpoint, array $operations, ?array $payload, array $auth): array
     {
+        if (! class_exists(\SoapClient::class) || ! class_exists(SoapVar::class)) {
+            return $this->error(
+                'SOAP_EXTENSION_MISSING',
+                'La extension SOAP de PHP no esta habilitada. Activa SOAP en la version de PHP usada por este sitio antes de solicitar CUIS, CUFD o sincronizaciones.',
+            );
+        }
+
         $lastResponse = null;
 
         foreach ($operations as $operation) {
