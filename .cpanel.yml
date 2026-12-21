@@ -2,9 +2,11 @@ deployment:
   tasks:
     - /bin/echo "Iniciando deploy FastFact R23 - DEMO SIAT V3"
     - /bin/mkdir -p /home/proyect2/fastfactr23-demo.proyectosr23w7.com
+    - /bin/sh -c 'if [ -f /home/proyect2/fastfactr23-demo.proyectosr23w7.com/public/.htaccess ]; then /bin/cp -p /home/proyect2/fastfactr23-demo.proyectosr23w7.com/public/.htaccess /home/proyect2/fastfactr23-demo.proyectosr23w7.com/.htaccess.demo-preserved; fi'
     - /bin/rm -rf /home/proyect2/fastfactr23-demo.proyectosr23w7.com/public/build
     - /bin/rm -f /home/proyect2/fastfactr23-demo.proyectosr23w7.com/bootstrap/cache/*.php
     - /bin/cp -R /home/proyect2/repositories/fastfact-r23/* /home/proyect2/fastfactr23-demo.proyectosr23w7.com/
+    - /bin/sh -c 'if [ -f /home/proyect2/fastfactr23-demo.proyectosr23w7.com/.htaccess.demo-preserved ]; then /bin/cp -p /home/proyect2/fastfactr23-demo.proyectosr23w7.com/.htaccess.demo-preserved /home/proyect2/fastfactr23-demo.proyectosr23w7.com/public/.htaccess; fi'
     - /bin/mkdir -p /home/proyect2/fastfactr23-demo.proyectosr23w7.com/bootstrap/cache /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/app/public /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/app/private /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/framework/cache/data /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/framework/sessions /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/framework/views /home/proyect2/fastfactr23-demo.proyectosr23w7.com/storage/logs
     - cd /home/proyect2/fastfactr23-demo.proyectosr23w7.com && php artisan migrate --force --no-interaction
     - /bin/echo "Deploy FastFact R23 DEMO finalizado"
