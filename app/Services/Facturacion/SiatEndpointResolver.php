@@ -13,7 +13,7 @@ class SiatEndpointResolver
 
         $environmentKey = $this->normalizeEnvironment($configuracion?->ambiente_facturacion);
         $environmentConfig = config("siat.environments.{$environmentKey}", []);
-        $version = $this->normalizeVersion(config('siat.soap_version', 'v2'));
+        $version = \App\Support\SiatVersion::current($configuracion);
         $modules = $this->modules($environmentKey, $version);
 
         return [

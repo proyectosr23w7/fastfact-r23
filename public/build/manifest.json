@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-P4ZTbMhR.js",
+    "file": "assets/app-BUkfK3cO.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -277,7 +277,7 @@
       "resources/js/pages/settings/TwoFactor.vue"
     ],
     "css": [
-      "assets/app-Ds0pMZQV.css"
+      "assets/app-DCP9taAo.css"
     ]
   },
   "resources/js/pages/Dashboard.vue": {
@@ -462,7 +462,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-cVsWaLRr.js",
+    "file": "assets/Appearance-CXcioHQP.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -535,7 +535,7 @@
     ]
   },
   "resources/js/src/views/configuracion/ConfiguracionView.vue": {
-    "file": "assets/ConfiguracionView-Ah0M3mh-.js",
+    "file": "assets/ConfiguracionView-BCy_JY7g.js",
     "name": "ConfiguracionView",
     "src": "resources/js/src/views/configuracion/ConfiguracionView.vue",
     "isDynamicEntry": true,

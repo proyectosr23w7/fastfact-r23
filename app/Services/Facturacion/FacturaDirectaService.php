@@ -76,7 +76,7 @@ class FacturaDirectaService
             $cafc = $emisionOffline && (string) $eventoActivo->tipo_contingencia === 'manual'
                 ? $eventoActivo->cafc
                 : null;
-            $v3 = config('siat.soap_version', 'v2') === 'v3';
+            $v3 = \App\Support\SiatVersion::current($configuracion) === 'v3';
             if ($v3 && $cafc) {
                 abort(422, 'La contingencia manual CAFC requiere homologacion V3 antes de emitir.');
             }

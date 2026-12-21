@@ -53,12 +53,12 @@ class CufdService
         $vigenteActual = $this->repository->vigente($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
         $vigenteDelDia = $this->repository->vigenteDelDia($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
 
-        if ($vigenteDelDia && ! $forzarNuevo && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
+        if ($vigenteDelDia && ! $forzarNuevo && (\App\Support\SiatVersion::current($configuracion) !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
             return $this->repository->refresh($vigenteDelDia);
         }
 
         if (! empty($data['codigo'])) {
-            if (config('siat.soap_version', 'v2') === 'v3' && blank($data['codigo_interno'] ?? null)) {
+            if (\App\Support\SiatVersion::current($configuracion) === 'v3' && blank($data['codigo_interno'] ?? null)) {
                 abort(422, 'El CUFD manual V3 requiere codigoInterno.');
             }
             $this->repository->desactivarContexto($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
@@ -124,7 +124,7 @@ class CufdService
             $this->repository->desactivarNoUsables($sucursalId, $puntoVentaId, $ambiente);
 
             $vigenteDelDia = $this->repository->vigenteDelDia($sucursalId, $puntoVentaId, $ambiente);
-            if ($vigenteDelDia && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
+            if ($vigenteDelDia && (\App\Support\SiatVersion::current($configuracion) !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
                 return true;
             }
 
@@ -164,7 +164,7 @@ class CufdService
 
         $vigente = $this->repository->vigente($sucursalId, $puntoVentaId, $ambiente);
 
-        if ($vigente && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigente->codigo_interno))) {
+        if ($vigente && (\App\Support\SiatVersion::current($configuracion) !== 'v3' || filled($vigente->codigo_interno))) {
             return $this->repository->refresh($vigente);
         }
 
@@ -183,7 +183,7 @@ class CufdService
         if (blank($response['codigo'] ?? null) || blank($response['codigo_control'] ?? null)) {
             return false;
         }
-        if (config('siat.soap_version', 'v2') === 'v3' && blank($response['codigo_interno'] ?? null)) {
+        if (\App\Support\SiatVersion::current() === 'v3' && blank($response['codigo_interno'] ?? null)) {
             return false;
         }
 

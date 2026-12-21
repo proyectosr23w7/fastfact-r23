@@ -14,6 +14,7 @@ class ConfiguracionResource extends JsonResource
             'facturacion_habilitada' => (bool) $this->facturacion_habilitada,
             'tipo_facturacion' => (int) $this->tipo_facturacion,
             'ambiente_facturacion' => $this->ambiente_facturacion,
+            'siat_version' => $this->siat_version ?? 'v2',
             'token_siat_configurado' => filled($this->token_siat),
             'codigo_sistema' => $this->codigo_sistema,
             'token_siat_piloto_configurado' => filled($this->token_siat_piloto),

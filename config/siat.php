@@ -1,8 +1,6 @@
 <?php
 
 return [
-    'soap_version' => env('SIAT_SOAP_VERSION', 'v2'),
-
     'qr_urls' => [
         'piloto' => env('SIAT_PILOTO_QR_URL', 'https://pilotosiat.impuestos.gob.bo/consulta/QR'),
         'produccion' => env('SIAT_PRODUCCION_QR_URL', 'https://siat.impuestos.gob.bo/consulta/QR'),

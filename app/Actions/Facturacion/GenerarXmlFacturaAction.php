@@ -7,6 +7,7 @@ use DOMDocument;
 use DOMElement;
 class GenerarXmlFacturaAction
 {
+    private string $version = 'v2';
     /**
      * Campos monetarios/decimales que conviene serializar con formato estable
      * para evitar observaciones del SIAT por valores enteros o sin escala.
@@ -50,9 +51,10 @@ class GenerarXmlFacturaAction
 
     public function __invoke(array $payload, int $ventaId): array
     {
+        $this->version = \App\Support\SiatVersion::current();
         $xml = $this->buildXml($payload);
         $schemaPath = $this->resolveSchemaPath($payload['root'] ?? '');
-        $signedV3 = config('siat.soap_version', 'v2') === 'v3'
+        $signedV3 = $this->version === 'v3'
             && ($payload['root'] ?? '') === 'facturaElectronicaCompraVenta';
         $validation = $signedV3 ? ['valid' => true, 'errors' => []]
             : ($this->validarXmlFacturaXsd)($xml, $schemaPath);
@@ -92,7 +94,7 @@ class GenerarXmlFacturaAction
 
     private function detalleFiscal(array $detalles): array
     {
-        if (config('siat.soap_version', 'v2') === 'v3') {
+        if ($this->version === 'v3') {
             return array_map(function (array $detalle): array {
                 $fiscal = array_intersect_key($detalle, array_flip([
                     'actividadEconomica', 'codigoProductoSin', 'codigoProducto', 'descripcion',
@@ -164,7 +166,7 @@ class GenerarXmlFacturaAction
 
     private function appendValue(DOMDocument $document, DOMElement $element, mixed $value, ?string $fieldName = null): void
     {
-        if (config('siat.soap_version', 'v2') === 'v3' && $fieldName === 'complemento' && ($value === null || $value === '')) {
+        if ($this->version === 'v3' && $fieldName === 'complemento' && ($value === null || $value === '')) {
             return;
         }
 
@@ -191,7 +193,7 @@ class GenerarXmlFacturaAction
 
     private function shouldOmitElement(string $name, mixed $value): bool
     {
-        if (config('siat.soap_version', 'v2') === 'v3') {
+        if ($this->version === 'v3') {
             return false;
         }
 
@@ -204,7 +206,7 @@ class GenerarXmlFacturaAction
 
     private function resolveSchemaPath(string $rootName): string
     {
-        $version = config('siat.soap_version', 'v2') === 'v3' ? 'v3' : 'v2';
+        $version = $this->version;
         $key = $rootName === 'facturaComputarizadaCompraVenta'
             ? 'factura_computarizada_compra_venta' : 'factura_electronica_compra_venta';
         return (string) config("siat.files.xsd_by_version.{$version}.{$key}");

@@ -7,6 +7,7 @@ export interface ConfiguracionForm {
     facturacion_habilitada: boolean;
     tipo_facturacion: number;
     ambiente_facturacion: string;
+    siat_version: string;
     token_siat: string;
     token_siat_configurado: boolean;
     codigo_sistema: string;
@@ -41,6 +42,7 @@ const initialForm = (): ConfiguracionForm => ({
     facturacion_habilitada: false,
     tipo_facturacion: 0,
     ambiente_facturacion: 'piloto',
+    siat_version: 'v2',
     token_siat: '',
     token_siat_configurado: false,
     codigo_sistema: '',

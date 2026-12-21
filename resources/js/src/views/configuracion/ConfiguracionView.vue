@@ -99,6 +99,10 @@ const enumOptions = {
         { label: 'Piloto', value: 'piloto' },
         { label: 'Producción', value: 'produccion' },
     ],
+    siatVersion: [
+        { label: 'V2 (actual)', value: 'v2' },
+        { label: 'V3 (piloto)', value: 'v3' },
+    ],
 };
 
 const sections = [
@@ -116,6 +120,7 @@ const editableFields = [
     'facturacion_habilitada',
     'tipo_facturacion',
     'ambiente_facturacion',
+    'siat_version',
     'token_siat',
     'codigo_sistema',
     'token_siat_piloto',
@@ -140,6 +145,7 @@ const fieldLabels: Record<(typeof editableFields)[number], string> = {
     facturacion_habilitada: 'Facturación habilitada',
     tipo_facturacion: 'Tipo de facturación',
     ambiente_facturacion: 'Ambiente SIAT',
+    siat_version: 'Versión SIAT',
     token_siat: 'Token SIAT heredado',
     codigo_sistema: 'Código de sistema',
     token_siat_piloto: 'Token piloto',
@@ -175,6 +181,7 @@ const fieldSections: Record<string, SectionKey> = {
     facturacion_habilitada: 'facturacion',
     tipo_facturacion: 'facturacion',
     ambiente_facturacion: 'facturacion',
+    siat_version: 'facturacion',
     codigo_sistema: 'facturacion',
     token_siat: 'facturacion',
     token_siat_piloto: 'facturacion',
@@ -293,6 +300,9 @@ function formatChangeValue(key: string, value: unknown): string {
             enumOptions.ambiente.find((option) => option.value === value)
                 ?.label ?? 'No definido'
         );
+    }
+    if (key === 'siat_version') {
+        return enumOptions.siatVersion.find((option) => option.value === value)?.label ?? 'No definido';
     }
     return value ? String(value) : 'Vacío';
 }
@@ -969,6 +979,34 @@ onBeforeUnmount(() => {
                                                     .ambiente_facturacion?.[0]
                                             "
                                         />
+                                    </div>
+                                </div>
+                                <div
+                                    v-if="requiereParametrosFacturacion"
+                                    class="grid gap-4 py-4 md:grid-cols-[1fr_280px] md:items-center"
+                                >
+                                    <div>
+                                        <p class="font-semibold text-[#19221d]">Versión SIAT</p>
+                                        <p class="text-sm text-[#68776d]">
+                                            V3 utiliza precios netos sin IVA y requiere un CUFD nuevo del piloto.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <select
+                                            id="siat_version"
+                                            v-model="store.state.form.siat_version"
+                                            class="h-10 w-full rounded-lg border border-[#cbd7cf] bg-white px-3 text-sm text-[#19221d] outline-none focus:border-[#168447] focus:ring-2 focus:ring-[#168447]/20"
+                                        >
+                                            <option
+                                                v-for="option in enumOptions.siatVersion"
+                                                :key="option.value"
+                                                :value="option.value"
+                                                :disabled="option.value === 'v3' && store.state.form.ambiente_facturacion !== 'piloto'"
+                                            >
+                                                {{ option.label }}
+                                            </option>
+                                        </select>
+                                        <InputError :message="store.state.errors.siat_version?.[0]" />
                                     </div>
                                 </div>
                             </div>

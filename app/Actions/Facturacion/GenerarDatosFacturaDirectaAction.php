@@ -20,6 +20,7 @@ use Carbon\Carbon;
 
 class GenerarDatosFacturaDirectaAction
 {
+    private string $version = 'v2';
     public function __invoke(
         Cliente $cliente,
         Sucursal $sucursal,
@@ -30,6 +31,7 @@ class GenerarDatosFacturaDirectaAction
         array $detalles,
         array $extra = [],
     ): array {
+        $this->version = \App\Support\SiatVersion::current($configuracion);
         $tipoFacturacion = (int) $configuracion->tipo_facturacion;
         $fechaEmision = $this->resolveFechaEmision($extra['fecha_emision'] ?? null);
         $codigoEmision = (int) ($extra['codigo_emision'] ?? 1);
@@ -98,7 +100,7 @@ class GenerarDatosFacturaDirectaAction
             ],
         ];
 
-        if (config('siat.soap_version', 'v2') !== 'v3') {
+        if ($this->version !== 'v3') {
             return $payload;
         }
 
@@ -221,7 +223,7 @@ class GenerarDatosFacturaDirectaAction
             $codigoProductoSin = trim((string) ($detalle['codigo_producto_sin'] ?? ''));
             $codigoProducto = trim((string) ($detalle['codigo_producto'] ?? ''));
             $unidadMedida = trim((string) ($detalle['unidad_medida'] ?? ''));
-            $scale = config('siat.soap_version', 'v2') === 'v3' ? 2 : 5;
+            $scale = $this->version === 'v3' ? 2 : 5;
             $cantidad = round((float) ($detalle['cantidad'] ?? 0), $scale);
             $precioUnitario = round((float) ($detalle['precio_unitario'] ?? 0), $scale);
             $descuento = round((float) ($detalle['monto_descuento'] ?? 0), $scale);

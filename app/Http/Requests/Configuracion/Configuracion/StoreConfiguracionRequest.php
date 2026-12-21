@@ -24,6 +24,7 @@ class StoreConfiguracionRequest extends FormRequest
             'facturacion_habilitada' => ['sometimes', 'boolean'],
             'tipo_facturacion' => ['required', Rule::in([0, 1, 2, '0', '1', '2'])],
             'ambiente_facturacion' => ['required', new Enum(AmbienteFacturacionEnum::class)],
+            'siat_version' => ['required', Rule::in(['v2', 'v3'])],
             'token_siat' => ['nullable', 'string'],
             'codigo_sistema' => ['nullable', 'string', 'max:120'],
             'token_siat_piloto' => ['nullable', 'string'],
@@ -72,6 +73,8 @@ class StoreConfiguracionRequest extends FormRequest
             'tipo_facturacion.required' => 'Debes seleccionar el tipo de facturación.',
             'tipo_facturacion.in' => 'El tipo de facturación seleccionado no es válido.',
             'ambiente_facturacion.required' => 'Debes seleccionar el ambiente de facturación.',
+            'siat_version.required' => 'Debes seleccionar la versión SIAT.',
+            'siat_version.in' => 'La versión SIAT seleccionada no es válida.',
             'codigo_sistema.max' => 'El código de sistema no puede superar los 120 caracteres.',
             'token_siat_piloto_vigencia.date' => 'La vigencia del token piloto debe ser una fecha válida.',
             'token_siat_produccion_vigencia.date' => 'La vigencia del token de producción debe ser una fecha válida.',
@@ -89,6 +92,9 @@ class StoreConfiguracionRequest extends FormRequest
                 $facturacionHabilitada = filter_var($this->input('facturacion_habilitada', false), FILTER_VALIDATE_BOOLEAN);
                 $tipoFacturacion = (int) $this->input('tipo_facturacion', TipoFacturacionEnum::NO_EMITE->value);
                 $configuracionActual = Configuracion::current();
+                if ($this->input('siat_version') === 'v3' && $this->input('ambiente_facturacion') !== 'piloto') {
+                    $validator->errors()->add('siat_version', 'V3 está disponible solo en el ambiente piloto.');
+                }
                 $subioArchivo = $this->hasFile('firma_digital_archivo');
                 $passwordIngresado = filled($this->input('firma_digital_password'));
                 $archivoConfigurado = $configuracionActual?->firmaDigitalConfigurada() ?? false;
