@@ -43,7 +43,7 @@ class GenerarDatosFacturaDirectaAction
         $moneda = $this->resolveMoneda();
         $leyenda = $this->resolveLeyenda($detalleFiscal);
 
-        return [
+        $payload = [
             'root' => $tipoFacturacion === TipoFacturacionEnum::COMPUTARIZADA->value
                 ? 'facturaComputarizadaCompraVenta'
                 : 'facturaElectronicaCompraVenta',
@@ -97,6 +97,42 @@ class GenerarDatosFacturaDirectaAction
                 'evento_significativo_id' => $extra['evento_significativo_id'] ?? null,
             ],
         ];
+
+        if (config('siat.soap_version', 'v2') !== 'v3') {
+            return $payload;
+        }
+
+        $descuentoAdicional = (float) $payload['cabecera']['descuentoAdicional'];
+        $totalPrecioNeto = round($montoTotal - $montoGiftCardValue - $descuentoAdicional, 2);
+        if ($totalPrecioNeto <= 0) {
+            abort(422, 'El precio neto V3 debe ser mayor a cero después de descuentos y gift card.');
+        }
+
+        $iva = round($totalPrecioNeto * 0.13, 2);
+        $montoAPagar = round($totalPrecioNeto + $iva, 2);
+        $cabecera = $payload['cabecera'];
+        $keys = array_keys($cabecera);
+        $start = array_search('montoTotal', $keys, true);
+        $cabecera = array_slice($cabecera, 0, $start, true)
+            + [
+                'subTotalNeto' => $montoTotal,
+                'totalPrecioNeto' => $totalPrecioNeto,
+                'iva' => $iva,
+                'montoaPagar' => $montoAPagar,
+            ]
+            + array_slice($cabecera, $start + 2, null, true);
+        $cabecera['montoTotalMoneda'] = $montoAPagar;
+        unset($cabecera['cafc']);
+        $codigoDocumentoSector = $cabecera['codigoDocumentoSector'];
+        unset($cabecera['codigoDocumentoSector']);
+        $cabecera['codigoInterno'] = trim((string) ($extra['codigo_interno'] ?? ''));
+        if ($cabecera['codigoInterno'] === '') {
+            abort(422, 'El CUFD V3 no tiene codigoInterno. Solicita un CUFD nuevo del piloto.');
+        }
+        $cabecera['codigoDocumentoSector'] = $codigoDocumentoSector;
+        $payload['cabecera'] = $cabecera;
+
+        return $payload;
     }
 
     private function resolveFechaEmision(mixed $fechaEmision): Carbon
@@ -185,9 +221,10 @@ class GenerarDatosFacturaDirectaAction
             $codigoProductoSin = trim((string) ($detalle['codigo_producto_sin'] ?? ''));
             $codigoProducto = trim((string) ($detalle['codigo_producto'] ?? ''));
             $unidadMedida = trim((string) ($detalle['unidad_medida'] ?? ''));
-            $cantidad = round((float) ($detalle['cantidad'] ?? 0), 5);
-            $precioUnitario = round((float) ($detalle['precio_unitario'] ?? 0), 5);
-            $descuento = round((float) ($detalle['monto_descuento'] ?? 0), 5);
+            $scale = config('siat.soap_version', 'v2') === 'v3' ? 2 : 5;
+            $cantidad = round((float) ($detalle['cantidad'] ?? 0), $scale);
+            $precioUnitario = round((float) ($detalle['precio_unitario'] ?? 0), $scale);
+            $descuento = round((float) ($detalle['monto_descuento'] ?? 0), $scale);
 
             if ($descripcion === '' || $actividad === '' || $codigoProductoSin === '' || $codigoProducto === '' || $unidadMedida === '') {
                 abort(422, 'El detalle '.($index + 1).' no tiene homologacion SIAT completa.');
@@ -200,7 +237,7 @@ class GenerarDatosFacturaDirectaAction
             $this->validarProductoSin($actividad, $codigoProductoSin, $descripcion);
             $this->validarUnidadMedida($unidadMedida, $descripcion);
 
-            $subtotal = round(($cantidad * $precioUnitario) - $descuento, 5);
+            $subtotal = round(($cantidad * $precioUnitario) - $descuento, $scale);
 
             if ($subtotal <= 0) {
                 abort(422, 'El detalle '.($index + 1).' debe tener un subtotal mayor a 0 antes de emitir la factura.');

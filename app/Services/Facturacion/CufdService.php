@@ -53,16 +53,20 @@ class CufdService
         $vigenteActual = $this->repository->vigente($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
         $vigenteDelDia = $this->repository->vigenteDelDia($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
 
-        if ($vigenteDelDia && ! $forzarNuevo) {
+        if ($vigenteDelDia && ! $forzarNuevo && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
             return $this->repository->refresh($vigenteDelDia);
         }
 
         if (! empty($data['codigo'])) {
+            if (config('siat.soap_version', 'v2') === 'v3' && blank($data['codigo_interno'] ?? null)) {
+                abort(422, 'El CUFD manual V3 requiere codigoInterno.');
+            }
             $this->repository->desactivarContexto($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
 
             return $this->repository->refresh($this->repository->create([
                 'codigo' => $data['codigo'],
                 'codigo_control' => $data['codigo_control'] ?? null,
+                'codigo_interno' => $data['codigo_interno'] ?? null,
                 'direccion' => $data['direccion'] ?? null,
                 'sucursal_id' => $data['sucursal_id'],
                 'punto_venta_id' => $data['punto_venta_id'],
@@ -93,6 +97,7 @@ class CufdService
         return $this->repository->refresh($this->repository->create([
             'codigo' => $response['codigo'],
             'codigo_control' => $response['codigo_control'] ?? null,
+            'codigo_interno' => $response['codigo_interno'] ?? null,
             'direccion' => $response['direccion'] ?? null,
             'sucursal_id' => $data['sucursal_id'],
             'punto_venta_id' => $data['punto_venta_id'],
@@ -118,7 +123,8 @@ class CufdService
             $this->repository->desactivarVencidos($sucursalId, $puntoVentaId, $ambiente);
             $this->repository->desactivarNoUsables($sucursalId, $puntoVentaId, $ambiente);
 
-            if ($this->repository->vigenteDelDia($sucursalId, $puntoVentaId, $ambiente)) {
+            $vigenteDelDia = $this->repository->vigenteDelDia($sucursalId, $puntoVentaId, $ambiente);
+            if ($vigenteDelDia && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigenteDelDia->codigo_interno))) {
                 return true;
             }
 
@@ -158,7 +164,7 @@ class CufdService
 
         $vigente = $this->repository->vigente($sucursalId, $puntoVentaId, $ambiente);
 
-        if ($vigente) {
+        if ($vigente && (config('siat.soap_version', 'v2') !== 'v3' || filled($vigente->codigo_interno))) {
             return $this->repository->refresh($vigente);
         }
 
@@ -175,6 +181,9 @@ class CufdService
         }
 
         if (blank($response['codigo'] ?? null) || blank($response['codigo_control'] ?? null)) {
+            return false;
+        }
+        if (config('siat.soap_version', 'v2') === 'v3' && blank($response['codigo_interno'] ?? null)) {
             return false;
         }
 

@@ -40,10 +40,12 @@ class SiatEndpointResolver
         ];
     }
 
-    public function resolve(string $module, ?Configuracion $configuracion = null): array
+    public function resolve(string $module, ?Configuracion $configuracion = null, ?string $version = null): array
     {
         $profile = $this->profile($configuracion);
-        $resolved = collect($profile['modules'])->firstWhere('key', $module);
+        $modules = $version === null ? $profile['modules']
+            : $this->modules($profile['environment']['key'], $this->normalizeVersion($version));
+        $resolved = collect($modules)->firstWhere('key', $module);
 
         return $resolved ?? [
             'key' => $module,
@@ -53,7 +55,7 @@ class SiatEndpointResolver
         ];
     }
 
-    public function facturacionModule(?int $tipoFacturacion, ?Configuracion $configuracion = null): array
+    public function facturacionModule(?int $tipoFacturacion, ?Configuracion $configuracion = null, ?string $version = null): array
     {
         $module = $this->facturacionModuleKey($tipoFacturacion);
 
@@ -66,7 +68,7 @@ class SiatEndpointResolver
             ];
         }
 
-        return $this->resolve($module, $configuracion);
+        return $this->resolve($module, $configuracion, $version);
     }
 
     /**

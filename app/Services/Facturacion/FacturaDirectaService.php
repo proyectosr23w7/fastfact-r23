@@ -9,6 +9,7 @@ use App\Actions\Facturacion\GenerarDatosFacturaDirectaAction;
 use App\Actions\Facturacion\GenerarXmlFacturaAction;
 use App\Actions\Facturacion\ObtenerCuisVigenteAction;
 use App\Actions\Facturacion\RegistrarRespuestaSiatAction;
+use App\Actions\Facturacion\ValidarXmlFacturaXsdAction;
 use App\Enums\FacturaEstadoEnum;
 use App\Helpers\SiatMetodoPagoHelper;
 use App\Models\Cliente;
@@ -34,6 +35,7 @@ class FacturaDirectaService
         private readonly GenerarDatosFacturaDirectaAction $generarDatosFacturaDirecta,
         private readonly GenerarCufFacturaAction $generarCufFactura,
         private readonly GenerarXmlFacturaAction $generarXmlFactura,
+        private readonly ValidarXmlFacturaXsdAction $validarXmlFacturaXsd,
         private readonly FirmarXmlFacturaAction $firmarXmlFactura,
         private readonly EnviarFacturaSiatAction $enviarFacturaSiat,
         private readonly RegistrarRespuestaSiatAction $registrarRespuestaSiat,
@@ -74,6 +76,10 @@ class FacturaDirectaService
             $cafc = $emisionOffline && (string) $eventoActivo->tipo_contingencia === 'manual'
                 ? $eventoActivo->cafc
                 : null;
+            $v3 = config('siat.soap_version', 'v2') === 'v3';
+            if ($v3 && $cafc) {
+                abort(422, 'La contingencia manual CAFC requiere homologacion V3 antes de emitir.');
+            }
 
             if (! $cuis) {
                 abort(422, 'Debe existir un CUIS vigente para emitir la factura.');
@@ -115,6 +121,7 @@ class FacturaDirectaService
                     'numero_factura' => $numeroFactura,
                     'fecha_emision' => $fechaEmision,
                     'cufd' => $cufd->codigo,
+                    'codigo_interno' => $cufd->codigo_interno,
                     'codigo_emision' => $codigoEmision,
                     'evento_significativo_id' => $eventoActivo?->id,
                     'cafc' => $cafc?->codigo,
@@ -155,6 +162,12 @@ class FacturaDirectaService
 
             $xml = ($this->generarXmlFactura)($payload, $numeroFactura);
             $signedXml = ($this->firmarXmlFactura)($xml['xml'], $numeroFactura, (int) $configuracion->tipo_facturacion);
+            if ($v3 && (int) $configuracion->tipo_facturacion === \App\Enums\TipoFacturacionEnum::ELECTRONICA->value) {
+                $validation = ($this->validarXmlFacturaXsd)($signedXml['xml'], $xml['schema_path']);
+                if (! $validation['valid']) {
+                    abort(422, 'El XML V3 firmado no cumple el XSD: '.implode(' | ', $validation['errors']));
+                }
+            }
 
             $factura = $this->repository->create([
                 'origen' => $data['origen'] ?? 'directa',
@@ -182,8 +195,12 @@ class FacturaDirectaService
                 'hash_xml' => $xml['hash'],
                 'xml_fiscal' => $signedXml['xml'],
                 'fecha_emision' => $fechaEmision,
-                'monto_total' => $payload['cabecera']['montoTotal'],
-                'monto_sujeto_iva' => $payload['cabecera']['montoTotalSujetoIva'],
+                'monto_total' => $v3 ? $payload['cabecera']['montoaPagar'] : $payload['cabecera']['montoTotal'],
+                'monto_sujeto_iva' => $v3 ? $payload['cabecera']['totalPrecioNeto'] : $payload['cabecera']['montoTotalSujetoIva'],
+                'siat_version' => $v3 ? 'v3' : 'v2',
+                'subtotal_neto' => $v3 ? $payload['cabecera']['subTotalNeto'] : null,
+                'total_precio_neto' => $v3 ? $payload['cabecera']['totalPrecioNeto'] : null,
+                'iva' => $v3 ? $payload['cabecera']['iva'] : null,
                 'estado_factura' => $emisionOffline ? FacturaEstadoEnum::PENDIENTE_ENVIO->value : FacturaEstadoEnum::PENDIENTE->value,
                 'estado_sincronizacion' => $emisionOffline ? 'pendiente_paquete' : 'no_aplica',
                 'codigo_estado' => $emisionOffline ? 'LOCAL_CONTINGENCIA' : null,

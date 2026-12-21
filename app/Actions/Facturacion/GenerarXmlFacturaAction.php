@@ -16,10 +16,15 @@ class GenerarXmlFacturaAction
     private array $decimalFields = [
         'cantidad',
         'precioUnitario',
+        'precioNetoUnitario',
         'montoDescuento',
         'subTotal',
         'montoTotal',
         'montoTotalSujetoIva',
+        'subTotalNeto',
+        'totalPrecioNeto',
+        'iva',
+        'montoaPagar',
         'tipoCambio',
         'montoTotalMoneda',
         'montoGiftCard',
@@ -47,7 +52,10 @@ class GenerarXmlFacturaAction
     {
         $xml = $this->buildXml($payload);
         $schemaPath = $this->resolveSchemaPath($payload['root'] ?? '');
-        $validation = ($this->validarXmlFacturaXsd)($xml, $schemaPath);
+        $signedV3 = config('siat.soap_version', 'v2') === 'v3'
+            && ($payload['root'] ?? '') === 'facturaElectronicaCompraVenta';
+        $validation = $signedV3 ? ['valid' => true, 'errors' => []]
+            : ($this->validarXmlFacturaXsd)($xml, $schemaPath);
 
         if (! $validation['valid']) {
             abort(422, 'El XML generado no cumple el XSD SIAT: '.implode(' | ', $validation['errors']));
@@ -84,6 +92,20 @@ class GenerarXmlFacturaAction
 
     private function detalleFiscal(array $detalles): array
     {
+        if (config('siat.soap_version', 'v2') === 'v3') {
+            return array_map(function (array $detalle): array {
+                $fiscal = array_intersect_key($detalle, array_flip([
+                    'actividadEconomica', 'codigoProductoSin', 'codigoProducto', 'descripcion',
+                    'cantidad', 'unidadMedida', 'montoDescuento', 'subTotal', 'numeroSerie', 'numeroImei',
+                ]));
+                $keys = array_keys($fiscal);
+                $position = array_search('montoDescuento', $keys, true);
+                return array_slice($fiscal, 0, $position, true)
+                    + ['precioNetoUnitario' => $detalle['precioUnitario']]
+                    + array_slice($fiscal, $position, null, true);
+            }, $detalles);
+        }
+
         $camposPermitidos = [
             'actividadEconomica',
             'codigoProductoSin',
@@ -142,6 +164,10 @@ class GenerarXmlFacturaAction
 
     private function appendValue(DOMDocument $document, DOMElement $element, mixed $value, ?string $fieldName = null): void
     {
+        if (config('siat.soap_version', 'v2') === 'v3' && $fieldName === 'complemento' && ($value === null || $value === '')) {
+            return;
+        }
+
         if ($value === null || $value === '') {
             $element->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:nil', 'true');
 
@@ -165,6 +191,10 @@ class GenerarXmlFacturaAction
 
     private function shouldOmitElement(string $name, mixed $value): bool
     {
+        if (config('siat.soap_version', 'v2') === 'v3') {
+            return false;
+        }
+
         if (! in_array($name, $this->omitWhenEmpty, true)) {
             return false;
         }
@@ -174,8 +204,10 @@ class GenerarXmlFacturaAction
 
     private function resolveSchemaPath(string $rootName): string
     {
-        return $rootName === 'facturaComputarizadaCompraVenta'
-            ? (string) config('siat.files.xsd.factura_computarizada_compra_venta')
-            : (string) config('siat.files.xsd.factura_electronica_compra_venta');
+        $version = config('siat.soap_version', 'v2') === 'v3' ? 'v3' : 'v2';
+        $key = $rootName === 'facturaComputarizadaCompraVenta'
+            ? 'factura_computarizada_compra_venta' : 'factura_electronica_compra_venta';
+        return (string) config("siat.files.xsd_by_version.{$version}.{$key}");
+
     }
 }

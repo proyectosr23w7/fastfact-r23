@@ -15,6 +15,7 @@ class Cufd extends Model
     protected $fillable = [
         'codigo',
         'codigo_control',
+        'codigo_interno',
         'direccion',
         'sucursal_id',
         'punto_venta_id',

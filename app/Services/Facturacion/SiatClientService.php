@@ -117,6 +117,7 @@ class SiatClientService
                 'codigo_field' => ['codigoCUFD', 'cufd', 'codigo'],
                 'fecha_field' => ['fechaVigencia'],
                 'codigo_control_field' => ['codigoControl'],
+                'codigo_interno_field' => ['codigoInterno'],
                 'direccion_field' => ['direccion'],
             ],
         );
@@ -155,7 +156,7 @@ class SiatClientService
         }
 
         $configuracion = Configuracion::query()->first();
-        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion);
+        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion, $factura->siat_version);
 
         if (! ($endpoint['configured'] ?? false)) {
             return $this->error('SIAT_ENDPOINT_NOT_CONFIGURED', 'El endpoint de facturacion del ambiente activo no esta configurado.', ['endpoint' => $endpoint]);
@@ -294,7 +295,7 @@ class SiatClientService
         }
 
         $configuracion = Configuracion::query()->first();
-        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion);
+        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion, $factura->siat_version);
 
         return $this->normalizeSiatResponse(
             $this->callWithFallback(
@@ -329,7 +330,7 @@ class SiatClientService
         }
 
         $configuracion = Configuracion::query()->first();
-        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion);
+        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion, $factura->siat_version);
 
         return $this->normalizeSiatResponse(
             $this->callWithFallback(
@@ -364,7 +365,7 @@ class SiatClientService
         }
 
         $configuracion = Configuracion::query()->first();
-        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion);
+        $endpoint = $this->endpointResolver->facturacionModule($configuracion?->tipo_facturacion, $configuracion, $factura->siat_version);
 
         return $this->normalizeSiatResponse(
             $this->callWithFallback(
@@ -584,6 +585,7 @@ class SiatClientService
             'codigo' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['codigo_field'] ?? 'codigo')),
             'fecha_vigencia' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['fecha_field'] ?? 'fechaVigencia')),
             'codigo_control' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['codigo_control_field'] ?? 'codigoControl')),
+            'codigo_interno' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['codigo_interno_field'] ?? 'codigoInterno')),
             'direccion' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['direccion_field'] ?? 'direccion')),
             'codigo_recepcion' => $this->findFirstValueByKey($raw, ['codigoRecepcion']),
             'cuf' => $this->findFirstValueByKey($raw, $this->fieldKeys($overrides['cuf_field'] ?? 'cuf')),
