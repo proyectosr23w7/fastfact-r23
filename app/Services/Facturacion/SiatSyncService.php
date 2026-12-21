@@ -54,14 +54,14 @@ class SiatSyncService
             'codigo_punto_venta' => (int) $puntoVenta->codigo,
         ];
 
-        $response = $this->client->sincronizarCatalogos($context);
+        $response = $this->client->sincronizarCatalogos($context, $data['catalogo'] ?? null);
         $estado = ($response['success'] ?? false) ? SiatSincronizacionEstadoEnum::EXITOSA->value : SiatSincronizacionEstadoEnum::OBSERVADA->value;
 
         $detalle = collect($response['detalle'] ?? []);
 
         $logs = Schema::hasTable('siat_sincronizaciones')
-            ? collect(SiatCatalogoEnum::cases())->map(function (SiatCatalogoEnum $catalogo) use ($context, $detalle, $estado, $response, $user) {
-                $catalogDetail = (array) ($detalle->get($catalogo->value) ?? []);
+            ? collect(isset($data['catalogo']) ? [$data['catalogo']] : $this->catalogKeys())->map(function (string $catalogo) use ($context, $detalle, $estado, $response, $user) {
+                $catalogDetail = (array) ($detalle->get($catalogo) ?? []);
                 $catalogState = ($catalogDetail['success'] ?? false)
                     ? SiatSincronizacionEstadoEnum::EXITOSA->value
                     : $estado;
@@ -69,7 +69,7 @@ class SiatSyncService
                 return $this->repository->create([
                     'codigo_sucursal' => $context['codigo_sucursal'],
                     'codigo_punto_venta' => $context['codigo_punto_venta'],
-                    'tipo_catalogo' => $catalogo->value,
+                    'tipo_catalogo' => $catalogo,
                     'siat_version' => \App\Support\SiatVersion::current(),
                     'fecha_sincronizacion' => now(),
                     'estado' => $catalogState,
@@ -81,37 +81,37 @@ class SiatSyncService
 
         $catalogos = $response['catalogos'] ?? [];
 
-        if (Schema::hasTable('sin_actividades')) {
+        if (array_key_exists('actividades', $catalogos) && Schema::hasTable('sin_actividades')) {
             $this->repository->syncCatalog(SinActividad::class, $catalogos['actividades'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_productos_servicios')) {
+        if (array_key_exists('productos_servicios', $catalogos) && Schema::hasTable('sin_productos_servicios')) {
             $this->repository->syncCatalog(SinProductoServicio::class, $catalogos['productos_servicios'] ?? [], ['codigo_producto'], ['codigo_actividad', 'descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_motivos_anulacion')) {
+        if (array_key_exists('motivos_anulacion', $catalogos) && Schema::hasTable('sin_motivos_anulacion')) {
             $this->repository->syncCatalog(SinMotivoAnulacion::class, $catalogos['motivos_anulacion'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_leyendas')) {
+        if (array_key_exists('leyendas', $catalogos) && Schema::hasTable('sin_leyendas')) {
             // Las leyendas no traen un identificador estable confiable para upsert local,
             // por eso se reemplaza el catalogo completo en cada sincronizacion.
             $this->repository->replaceCatalog(SinLeyenda::class, $catalogos['leyendas'] ?? []);
         }
 
-        if (Schema::hasTable('sin_documentos_identidad')) {
+        if (array_key_exists('documentos_identidad', $catalogos) && Schema::hasTable('sin_documentos_identidad')) {
             $this->repository->syncCatalog(SinDocumentoIdentidad::class, $catalogos['documentos_identidad'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_unidades_medida')) {
+        if (array_key_exists('unidades_medida', $catalogos) && Schema::hasTable('sin_unidades_medida')) {
             $this->repository->syncCatalog(SinUnidadMedida::class, $catalogos['unidades_medida'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_monedas')) {
+        if (array_key_exists('monedas', $catalogos) && Schema::hasTable('sin_monedas')) {
             $this->repository->syncCatalog(SinMoneda::class, $catalogos['monedas'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
-        if (Schema::hasTable('sin_metodos_pago')) {
+        if (array_key_exists('metodos_pago', $catalogos) && Schema::hasTable('sin_metodos_pago')) {
             $this->repository->syncCatalog(SinMetodoPago::class, $catalogos['metodos_pago'] ?? [], ['codigo_clasificador'], ['descripcion', 'estado', 'updated_at']);
         }
 
@@ -132,10 +132,10 @@ class SiatSyncService
 
         return [
             'catalogos' => array_map(
-                fn (SiatCatalogoEnum $catalogo) => ['label' => str_replace('_', ' ', ucfirst($catalogo->value)), 'value' => $catalogo->value],
-                SiatCatalogoEnum::cases(),
+                fn (string $catalogo) => ['label' => str_replace('_', ' ', ucfirst($catalogo)), 'value' => $catalogo],
+                $this->catalogKeys(),
             ),
-            'catalogos_totales' => count(SiatCatalogoEnum::cases()),
+            'catalogos_totales' => count($this->catalogKeys()),
             'sucursales' => $sucursales
                 ->get(['id', 'codigo', 'nombre'])
                 ->map(fn (Sucursal $sucursal) => [
@@ -308,6 +308,15 @@ class SiatSyncService
             'codigo_sucursal' => null,
             'codigo_punto_venta' => null,
         ];
+    }
+
+    private function catalogKeys(): array
+    {
+        $keys = array_map(fn (SiatCatalogoEnum $catalogo) => $catalogo->value, SiatCatalogoEnum::cases());
+
+        return \App\Support\SiatVersion::current() === 'v3'
+            ? array_merge($keys, array_keys(config('siat.catalogs_v3', [])))
+            : $keys;
     }
 
     private function contingenciasActivas(array $context): SupportCollection

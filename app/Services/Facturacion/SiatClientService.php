@@ -22,7 +22,7 @@ class SiatClientService
     ) {
     }
 
-    public function sincronizarCatalogos(array $context): array
+    public function sincronizarCatalogos(array $context, ?string $catalogo = null): array
     {
         $prepared = $this->buildOperationalContext($context, requireCuis: true);
 
@@ -35,7 +35,18 @@ class SiatClientService
         $results = [];
         $catalogos = [];
 
-        foreach (config('siat.catalogs', []) as $catalogKey => $catalogConfig) {
+        $catalogosConfigurados = config('siat.catalogs', []);
+        if (\App\Support\SiatVersion::current($prepared['configuracion']) === 'v3') {
+            $catalogosConfigurados = array_merge($catalogosConfigurados, config('siat.catalogs_v3', []));
+        }
+        if ($catalogo !== null) {
+            $catalogosConfigurados = array_intersect_key($catalogosConfigurados, array_flip([$catalogo]));
+            if ($catalogosConfigurados === []) {
+                return $this->error('CATALOG_NOT_CONFIGURED', 'La operación de sincronización solicitada no está configurada.');
+            }
+        }
+
+        foreach ($catalogosConfigurados as $catalogKey => $catalogConfig) {
             $operations = $this->operations("siat.soap_methods.sincronizacion.{$catalogConfig['method']}");
 
             if ($operations === []) {
@@ -982,6 +993,16 @@ class SiatClientService
             'sincronizarlistaleyendas',
             'sincronizarparametricatipodocumentoidentidad',
             'sincronizarparametricaunidadmedida',
+            'sincronizarlistaactividadesdocumentosector',
+            'sincronizarlistamensajesservicios',
+            'sincronizarparametricaeventossignificativos',
+            'sincronizarparametricapaisorigen',
+            'sincronizarparametricatipodocumentosector',
+            'sincronizarparametricatipoemision',
+            'sincronizarparametricatipohabitacion',
+            'sincronizarparametricatipopuntoventa',
+            'sincronizarparametricatiposfactura',
+            'sincronizarfechahora',
             'sincronizarparametricatipometodopago' => [
                 ['label' => 'wrapper_solicitud_sincronizacion', 'payload' => ['SolicitudSincronizacion' => $payload]],
                 ['label' => 'soapvar_solicitud_sincronizacion', 'payload' => [$syncSoapVar]],

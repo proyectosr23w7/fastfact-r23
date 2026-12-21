@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Facturacion;
 
-use App\Enums\SiatCatalogoEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Configuracion\Configuracion;
 use App\Models\Configuracion\PuntoVenta;
@@ -48,7 +47,7 @@ class PruebasSiatV3Controller extends Controller
             ->where('siat_version', 'v3')
             ->where('estado', 'exitosa')
             ->get(['codigo_sucursal', 'codigo_punto_venta', 'tipo_catalogo']);
-        $tiposCatalogo = array_map(fn (SiatCatalogoEnum $catalogo) => $catalogo->value, SiatCatalogoEnum::cases());
+        $tiposCatalogo = array_keys(array_merge(config('siat.catalogs', []), config('siat.catalogs_v3', [])));
 
         $facturas = Factura::query()
             ->where('ambiente_facturacion', 'piloto')

@@ -42,7 +42,7 @@ type Estado = {
 const estado = ref<Estado | null>(null);
 const puntoId = ref<number | ''>('');
 const cargando = ref(false);
-const ejecutando = ref<'cufd' | 'catalogos' | 'lote' | null>(null);
+const ejecutando = ref<'cufd' | 'lote' | null>(null);
 const mensaje = ref('');
 const error = ref('');
 const progreso = ref('');
@@ -113,30 +113,6 @@ const solicitarCufd = async () => {
     }
 };
 
-const sincronizar = async () => {
-    if (!punto.value) return;
-    ejecutando.value = 'catalogos';
-    mensaje.value = '';
-    error.value = '';
-    try {
-        const response = await facturacionService.syncCatalogos({
-            sucursal_id: punto.value.sucursal_id,
-            punto_venta_id: punto.value.id,
-        });
-        mensaje.value =
-            response.message ??
-            'Sincronización terminada. Revisa el resultado por catálogo.';
-        await cargar();
-    } catch (cause) {
-        error.value =
-            cause instanceof Error
-                ? cause.message
-                : 'No se pudieron sincronizar los catálogos.';
-    } finally {
-        ejecutando.value = null;
-    }
-};
-
 const ejecutarMatriz = async () => {
     const puntos = matriz.value;
     if (puntos.some((item) => !item || !item.cuis_vigente)) {
@@ -151,26 +127,29 @@ const ejecutarMatriz = async () => {
     try {
         for (const item of puntos) {
             if (!item) continue;
-            const rondas = rondasPendientes(item);
-            for (let ronda = 1; ronda <= rondas; ronda++) {
+            for (const catalogo of item.catalogos) {
+                const pendientes = Math.max(0, 5 - catalogo.exitosas);
+                for (let intento = 1; intento <= pendientes; intento++) {
+                    if (detener.value) break;
+                    progreso.value = `Punto ${item.codigo} · ${catalogo.tipo.replaceAll('_', ' ')} · ${catalogo.exitosas + intento}/5`;
+                    const response = await facturacionService.syncCatalogos({
+                        sucursal_id: item.sucursal_id,
+                        punto_venta_id: item.id,
+                        catalogo: catalogo.tipo,
+                    });
+                    await cargar();
+                    if (response.success === false)
+                        throw new Error(
+                            `${catalogo.tipo}: ${response.message ?? 'SIAT observó la sincronización.'}`,
+                        );
+                }
                 if (detener.value) break;
-                progreso.value = `Punto ${item.codigo}: sincronización ${ronda} de ${rondas} pendientes`;
-                const response = await facturacionService.syncCatalogos({
-                    sucursal_id: item.sucursal_id,
-                    punto_venta_id: item.id,
-                });
-                await cargar();
-                if (response.success === false)
-                    throw new Error(
-                        response.message ??
-                            `SIAT observó la sincronización del punto ${item.codigo}.`,
-                    );
             }
             if (detener.value) break;
         }
         mensaje.value = detener.value
             ? 'Secuencia detenida. Revisa los conteos antes de continuar.'
-            : 'Secuencia terminada. Comprueba que cada catálogo tenga cinco respuestas exitosas por punto.';
+            : 'Secuencia terminada. Comprueba que cada operación tenga cinco respuestas exitosas por punto.';
     } catch (cause) {
         error.value =
             cause instanceof Error
@@ -312,7 +291,7 @@ onMounted(cargar);
                         >
                     </div>
                     <div class="rounded-lg border p-3 text-sm">
-                        Catálogos con cinco respuestas exitosas:
+                        Operaciones con cinco respuestas exitosas:
                         <strong
                             >{{
                                 punto.catalogos.filter(
@@ -332,16 +311,6 @@ onMounted(cargar);
                                 : 'Solicitar CUFD'
                         }}</Button
                     >
-                    <Button
-                        variant="outline"
-                        :disabled="Boolean(ejecutando) || !punto.cuis_vigente"
-                        @click="sincronizar"
-                        >{{
-                            ejecutando === 'catalogos'
-                                ? 'Sincronizando...'
-                                : 'Sincronizar catálogos'
-                        }}</Button
-                    >
                     <a
                         class="inline-flex items-center rounded-md border px-4 py-2 text-sm"
                         href="/facturacion/cuis"
@@ -357,7 +326,7 @@ onMounted(cargar);
                             Primera etapa · Casa Matriz
                         </h2>
                         <p class="text-sm text-muted-foreground">
-                            Cinco respuestas exitosas por catálogo para los
+                            Cinco respuestas exitosas por operación para los
                             puntos 0 y 1. La secuencia se detiene si SIAT
                             observa una ronda.
                         </p>
@@ -397,7 +366,7 @@ onMounted(cargar);
                     <table class="w-full text-left text-sm">
                         <thead>
                             <tr class="border-b">
-                                <th class="p-2">Catálogo</th>
+                                <th class="p-2">Operación</th>
                                 <th class="p-2">Punto 0</th>
                                 <th class="p-2">Punto 1</th>
                             </tr>
@@ -461,9 +430,9 @@ onMounted(cargar);
                     <li
                         v-for="paso in [
                             {
-                                titulo: '1. Catálogos',
+                                titulo: '1. Sincronizaciones',
                                 detalle:
-                                    'Sincroniza y revisa los resultados de los ocho catálogos.',
+                                    'Sincroniza y revisa los 18 métodos publicados para V3, incluida fecha y hora.',
                                 href: '/facturacion/sincronizaciones-siat',
                                 accion: 'Ver sincronización',
                             },
