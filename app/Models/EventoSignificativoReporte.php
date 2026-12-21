@@ -13,6 +13,7 @@ class EventoSignificativoReporte extends Model
 
     protected $fillable = [
         'evento_significativo_id',
+        'siat_version',
         'sucursal_id',
         'punto_venta_id',
         'ambiente_facturacion',

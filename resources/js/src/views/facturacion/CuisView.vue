@@ -53,7 +53,7 @@ onMounted(store.load);
             </div>
 
             <div class="mb-5 flex justify-between gap-3">
-                <p class="text-sm text-muted-foreground">El CUIS se solicita directamente al SIAT y solo se genera si no existe uno vigente para el ambiente activo.</p>
+                <p class="text-sm text-muted-foreground">El CUIS se solicita directamente al SIAT y solo se reutiliza si corresponde al ambiente y versión activos.</p>
                 <Button class="company-action-primary" @click="dialogOpen = true">Solicitar CUIS</Button>
             </div>
 
@@ -74,7 +74,7 @@ onMounted(store.load);
                             <td class="px-4 py-3 font-medium">{{ item.codigo }}</td>
                             <td class="px-4 py-3">{{ item.sucursal?.nombre }}</td>
                             <td class="px-4 py-3">{{ item.punto_venta?.nombre }}</td>
-                            <td class="px-4 py-3">{{ item.ambiente_facturacion }}</td>
+                            <td class="px-4 py-3">{{ item.ambiente_facturacion }} · {{ String(item.siat_version ?? 'v2').toUpperCase() }}</td>
                             <td class="px-4 py-3">{{ item.fecha_vigencia || '-' }}</td>
                             <td class="px-4 py-3">{{ item.estado ? 'Vigente' : 'Inactivo' }}</td>
                         </tr>
@@ -120,7 +120,7 @@ onMounted(store.load);
                         <div class="rounded-2xl border border-border/60 bg-muted/35 p-4 text-sm text-muted-foreground">
                             Si ya existe un CUIS vigente para este punto de venta en
                             {{ (siatProfile.environment as Record<string, unknown> | undefined)?.label || 'el ambiente activo' }},
-                            el sistema bloqueara la solicitud para evitar duplicados.
+                            y la versión {{ String(siatProfile.version ?? 'v2').toUpperCase() }}, el sistema reutilizará ese código.
                         </div>
                         <div class="flex justify-end gap-3">
                             <Button type="button" variant="outline" class="company-action-secondary" @click="dialogOpen = false">Cancelar</Button>

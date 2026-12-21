@@ -18,6 +18,7 @@ class EventoSignificativoResource extends JsonResource
             'sucursal_id' => $this->sucursal_id,
             'punto_venta_id' => $this->punto_venta_id,
             'ambiente_facturacion' => $this->ambiente_facturacion,
+            'siat_version' => $this->siat_version ?? 'v2',
             'tipo_contingencia' => $this->tipo_contingencia,
             'modo_activacion' => $this->modo_activacion,
             'cufd_evento_id' => $this->cufd_evento_id,
@@ -51,6 +52,7 @@ class EventoSignificativoResource extends JsonResource
                 'cliente_id' => $factura->cliente_id,
                 'cafc_id' => $factura->cafc_id,
                 'numero_factura' => $factura->numero_factura,
+                'siat_version' => $factura->siat_version ?? 'v2',
                 'cuf' => $factura->cuf,
                 'codigo_recepcion' => $factura->codigo_recepcion,
                 'codigo_emision' => (int) ($factura->codigo_emision ?? 1),
@@ -79,6 +81,7 @@ class EventoSignificativoResource extends JsonResource
             'paquetes' => $this->whenLoaded('paquetes', fn () => $this->paquetes->map(fn ($paquete) => [
                 'id' => $paquete->id,
                 'numero_paquete' => $paquete->numero_paquete,
+                'siat_version' => $paquete->siat_version ?? 'v2',
                 'cantidad_facturas' => $paquete->cantidad_facturas,
                 'codigo_recepcion' => $paquete->codigo_recepcion,
                 'codigo_estado' => $paquete->codigo_estado,
@@ -97,6 +100,7 @@ class EventoSignificativoResource extends JsonResource
             ])->values()),
             'reportes' => $this->whenLoaded('reportes', fn () => $this->reportes->map(fn ($reporte) => [
                 'id' => $reporte->id,
+                'siat_version' => $reporte->siat_version ?? 'v2',
                 'tipo_falla' => $reporte->tipo_falla,
                 'descripcion' => $reporte->descripcion,
                 'usuario' => $reporte->user ? [

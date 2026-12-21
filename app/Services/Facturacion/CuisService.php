@@ -61,6 +61,7 @@ class CuisService
             'sucursal_id' => $data['sucursal_id'],
             'punto_venta_id' => $data['punto_venta_id'],
             'ambiente_facturacion' => $ambiente,
+            'siat_version' => \App\Support\SiatVersion::current($configuracion),
             'fecha_vigencia' => $response['fecha_vigencia'] ?? null,
             'estado' => true,
             'codigo_respuesta' => $response['code'] ?? null,

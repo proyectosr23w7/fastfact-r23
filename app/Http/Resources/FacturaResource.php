@@ -34,6 +34,7 @@ class FacturaResource extends JsonResource
             'codigo_documento_identidad' => $this->codigo_documento_identidad,
             'tipo_facturacion' => (int) $this->tipo_facturacion,
             'ambiente_facturacion' => $this->ambiente_facturacion,
+            'siat_version' => $this->siat_version ?? 'v2',
             'codigo_emision' => (int) $this->codigo_emision,
             'estado_sincronizacion' => $this->estado_sincronizacion,
             'es_contingencia' => (int) $this->codigo_emision === 2,

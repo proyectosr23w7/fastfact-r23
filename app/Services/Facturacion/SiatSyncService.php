@@ -70,6 +70,7 @@ class SiatSyncService
                     'codigo_sucursal' => $context['codigo_sucursal'],
                     'codigo_punto_venta' => $context['codigo_punto_venta'],
                     'tipo_catalogo' => $catalogo->value,
+                    'siat_version' => \App\Support\SiatVersion::current(),
                     'fecha_sincronizacion' => now(),
                     'estado' => $catalogState,
                     'observacion' => $catalogDetail['message'] ?? $response['message'] ?? 'Sin respuesta disponible.',

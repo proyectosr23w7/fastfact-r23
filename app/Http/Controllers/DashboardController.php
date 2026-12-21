@@ -92,6 +92,7 @@ class DashboardController extends Controller
         $configuracion = Configuracion::current();
         $habilitado = (bool) ($configuracion?->facturacionSiatActiva() ?? false);
         $cufd = Cufd::query()
+            ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
             ->latest('fecha_vigencia')
             ->first();
         $conectado = $habilitado
@@ -99,6 +100,7 @@ class DashboardController extends Controller
             && $cufd?->fecha_vigencia instanceof Carbon
             && $cufd->fecha_vigencia->isFuture();
         $ultimaSincronizacion = SiatSincronizacion::query()
+            ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
             ->latest('fecha_sincronizacion')
             ->first();
 

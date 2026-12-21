@@ -27,8 +27,8 @@
       "_icons-TXf04xOS.js"
     ]
   },
-  "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang-Cvr4KV_H.js": {
-    "file": "assets/CufdCafcWorkspace.vue_vue_type_script_setup_true_lang-Cvr4KV_H.js",
+  "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang--SYv5Fde.js": {
+    "file": "assets/CufdCafcWorkspace.vue_vue_type_script_setup_true_lang--SYv5Fde.js",
     "name": "CufdCafcWorkspace.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_framework-CKEgRTuc.js",
@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-BUkfK3cO.js",
+    "file": "assets/app-jqguJUC8.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -462,7 +462,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-CXcioHQP.js",
+    "file": "assets/Appearance-CQn7uLf9.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -609,12 +609,12 @@
     ]
   },
   "resources/js/src/views/facturacion/CafcView.vue": {
-    "file": "assets/CafcView-BZgAnlSR.js",
+    "file": "assets/CafcView-C2G5H1vE.js",
     "name": "CafcView",
     "src": "resources/js/src/views/facturacion/CafcView.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang-Cvr4KV_H.js",
+      "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang--SYv5Fde.js",
       "_framework-CKEgRTuc.js",
       "_InputError.vue_vue_type_script_setup_true_lang-OJ_LiBm8.js",
       "_ui-kit-CKGZFFeV.js",
@@ -650,12 +650,12 @@
     ]
   },
   "resources/js/src/views/facturacion/CufdView.vue": {
-    "file": "assets/CufdView-CiPqg7md.js",
+    "file": "assets/CufdView-B5kqWBAv.js",
     "name": "CufdView",
     "src": "resources/js/src/views/facturacion/CufdView.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang-Cvr4KV_H.js",
+      "_CufdCafcWorkspace.vue_vue_type_script_setup_true_lang--SYv5Fde.js",
       "_framework-CKEgRTuc.js",
       "_InputError.vue_vue_type_script_setup_true_lang-OJ_LiBm8.js",
       "_ui-kit-CKGZFFeV.js",
@@ -670,7 +670,7 @@
     ]
   },
   "resources/js/src/views/facturacion/CuisView.vue": {
-    "file": "assets/CuisView-0tCo4R-X.js",
+    "file": "assets/CuisView-BderCOL1.js",
     "name": "CuisView",
     "src": "resources/js/src/views/facturacion/CuisView.vue",
     "isDynamicEntry": true,
@@ -747,7 +747,7 @@
     ]
   },
   "resources/js/src/views/facturacion/SincronizacionSiatView.vue": {
-    "file": "assets/SincronizacionSiatView-Bql7LJ3j.js",
+    "file": "assets/SincronizacionSiatView-Dn4qjU5q.js",
     "name": "SincronizacionSiatView",
     "src": "resources/js/src/views/facturacion/SincronizacionSiatView.vue",
     "isDynamicEntry": true,

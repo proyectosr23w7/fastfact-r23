@@ -12,6 +12,7 @@ class FacturaAnulacionResource extends JsonResource
         return [
             'id' => $this->id,
             'factura_id' => $this->factura_id,
+            'siat_version' => $this->siat_version ?? 'v2',
             'codigo_motivo_anulacion' => $this->codigo_motivo_anulacion,
             'descripcion_motivo' => $this->descripcion_motivo,
             'fecha_anulacion' => optional($this->fecha_anulacion)?->format('Y-m-d H:i:s'),

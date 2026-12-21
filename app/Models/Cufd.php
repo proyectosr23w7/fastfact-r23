@@ -20,6 +20,7 @@ class Cufd extends Model
         'sucursal_id',
         'punto_venta_id',
         'ambiente_facturacion',
+        'siat_version',
         'fecha_vigencia',
         'estado',
         'codigo_respuesta',

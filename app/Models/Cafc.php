@@ -10,6 +10,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Cafc extends Model
 {
+    protected static function booted(): void
+    {
+        static::creating(function (self $cafc): void {
+            if (blank($cafc->siat_version)) {
+                $cafc->siat_version = \App\Support\SiatVersion::current();
+            }
+        });
+    }
+
     protected $table = 'cafc';
 
     protected $fillable = [
@@ -19,6 +28,7 @@ class Cafc extends Model
         'sucursal_id',
         'punto_venta_id',
         'ambiente_facturacion',
+        'siat_version',
         'fecha_inicio_vigencia',
         'fecha_fin_vigencia',
         'numero_inicial',

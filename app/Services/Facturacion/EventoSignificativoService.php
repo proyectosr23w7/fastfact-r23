@@ -234,6 +234,7 @@ class EventoSignificativoService
         $activeEvent = $this->repository->activeForContext($data['sucursal_id'], $data['punto_venta_id'], $ambiente);
 
         $reporte = $this->repository->createReport([
+            'siat_version' => \App\Support\SiatVersion::current($configuracion),
             'evento_significativo_id' => $activeEvent?->id,
             'sucursal_id' => $data['sucursal_id'],
             'punto_venta_id' => $data['punto_venta_id'],
@@ -312,6 +313,7 @@ class EventoSignificativoService
             ])->values(),
             'reportes_recientes' => $this->repository->latestReports($filters)->map(fn ($reporte) => [
                 'id' => $reporte->id,
+                'siat_version' => $reporte->siat_version ?? 'v2',
                 'evento_significativo_id' => $reporte->evento_significativo_id,
                 'tipo_falla' => $reporte->tipo_falla,
                 'descripcion' => $reporte->descripcion,

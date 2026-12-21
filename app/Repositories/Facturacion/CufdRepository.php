@@ -55,6 +55,7 @@ class CufdRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->update(['estado' => false]);
     }
 
@@ -93,6 +94,7 @@ class CufdRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->when($ambiente !== null, fn ($query) => $query->where('ambiente_facturacion', $ambiente))
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->where('estado', true)
             ->where(function ($query) {
                 $query->whereNull('fecha_vigencia')
@@ -109,6 +111,7 @@ class CufdRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->when($ambiente !== null, fn ($query) => $query->where('ambiente_facturacion', $ambiente))
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->where('estado', true)
             ->whereDate('created_at', today())
             ->latest('fecha_vigencia')
@@ -138,6 +141,7 @@ class CufdRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->latest('created_at')
             ->latest('id')
             ->first();
@@ -152,6 +156,7 @@ class CufdRepository
         $filters = OperationalContextScope::mergeFilters($filters, $user);
 
         return $query
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->when(
                 filled($filters['sucursal_id'] ?? null),
                 fn ($query) => $query->where('sucursal_id', $filters['sucursal_id']),

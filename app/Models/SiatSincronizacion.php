@@ -14,6 +14,7 @@ class SiatSincronizacion extends Model
         'codigo_sucursal',
         'codigo_punto_venta',
         'tipo_catalogo',
+        'siat_version',
         'fecha_sincronizacion',
         'estado',
         'observacion',

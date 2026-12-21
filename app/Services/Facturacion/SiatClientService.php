@@ -462,6 +462,8 @@ class SiatClientService
             $cuis = \App\Models\Cuis::query()
                 ->where('sucursal_id', $sucursal->id)
                 ->where('punto_venta_id', $puntoVenta->id)
+                ->where('ambiente_facturacion', $configuracion->ambiente_facturacion ?: 'piloto')
+                ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
                 ->where('estado', true)
                 ->latest('fecha_vigencia')
                 ->value('codigo');
@@ -473,6 +475,7 @@ class SiatClientService
                 ->where('sucursal_id', $sucursal->id)
                 ->where('punto_venta_id', $puntoVenta->id)
                 ->where('ambiente_facturacion', $ambiente)
+                ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
                 ->where('estado', true)
                 ->latest('fecha_vigencia')
                 ->value('codigo');

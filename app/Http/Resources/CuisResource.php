@@ -15,6 +15,7 @@ class CuisResource extends JsonResource
             'sucursal_id' => $this->sucursal_id,
             'punto_venta_id' => $this->punto_venta_id,
             'ambiente_facturacion' => $this->ambiente_facturacion,
+            'siat_version' => $this->siat_version ?? 'v2',
             'fecha_vigencia' => optional($this->fecha_vigencia)?->format('Y-m-d H:i:s'),
             'estado' => (bool) $this->estado,
             'codigo_respuesta' => $this->codigo_respuesta,

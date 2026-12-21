@@ -14,6 +14,7 @@ class SiatSyncResource extends JsonResource
             'codigo_sucursal' => (int) $this->codigo_sucursal,
             'codigo_punto_venta' => (int) $this->codigo_punto_venta,
             'tipo_catalogo' => $this->tipo_catalogo,
+            'siat_version' => $this->siat_version ?? 'v2',
             'fecha_sincronizacion' => optional($this->fecha_sincronizacion)?->format('Y-m-d H:i:s'),
             'fecha_sincronizacion_iso' => optional($this->fecha_sincronizacion)?->toIso8601String(),
             'estado' => $this->estado,

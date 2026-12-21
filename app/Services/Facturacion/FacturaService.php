@@ -282,6 +282,7 @@ class FacturaService
             $ultimaSincronizacion = SiatSincronizacion::query()
                 ->where('codigo_sucursal', $sucursalContexto->codigo)
                 ->where('codigo_punto_venta', $puntoVentaContexto->codigo)
+                ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
                 ->latest('fecha_sincronizacion')
                 ->first();
         }
@@ -508,6 +509,7 @@ class FacturaService
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->where('estado', true)
             ->where('fecha_vigencia', '>=', now())
             ->latest('fecha_vigencia')

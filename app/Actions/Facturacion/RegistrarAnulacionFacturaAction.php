@@ -24,6 +24,7 @@ class RegistrarAnulacionFacturaAction
         ]);
 
         $anulacion = $factura->anulaciones()->create([
+            'siat_version' => $factura->siat_version ?? 'v2',
             'codigo_motivo_anulacion' => $data['codigo_motivo_anulacion'],
             'descripcion_motivo' => $data['descripcion_motivo'] ?? null,
             'fecha_anulacion' => now(),

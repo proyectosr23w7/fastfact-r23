@@ -10,12 +10,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EventoSignificativo extends Model
 {
+    protected static function booted(): void
+    {
+        static::creating(function (self $evento): void {
+            if (blank($evento->siat_version)) {
+                $evento->siat_version = \App\Support\SiatVersion::current();
+            }
+        });
+    }
+
     protected $table = 'eventos_significativos';
 
     protected $fillable = [
         'sucursal_id',
         'punto_venta_id',
         'ambiente_facturacion',
+        'siat_version',
         'tipo_contingencia',
         'modo_activacion',
         'cufd_evento_id',

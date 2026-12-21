@@ -210,7 +210,8 @@ class EventoSignificativoRepository
                 'user:id,name,email',
                 'reportes.user:id,name,email',
             ])
-            ->where('estado', 'activo_local');
+            ->where('estado', 'activo_local')
+            ->where('siat_version', \App\Support\SiatVersion::current());
     }
 
     private function operationalFacturableQuery(): Builder
@@ -224,6 +225,7 @@ class EventoSignificativoRepository
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
             ])
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->where(function (Builder $query) {
                 $query->where('estado', 'activo_local')
                     ->orWhere(function (Builder $subQuery) {

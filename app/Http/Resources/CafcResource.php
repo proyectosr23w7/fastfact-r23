@@ -20,6 +20,7 @@ class CafcResource extends JsonResource
             'sucursal_id' => $this->sucursal_id,
             'punto_venta_id' => $this->punto_venta_id,
             'ambiente_facturacion' => $this->ambiente_facturacion,
+            'siat_version' => $this->siat_version ?? 'v2',
             'fecha_inicio_vigencia' => optional($this->fecha_inicio_vigencia)?->format('Y-m-d H:i:s'),
             'fecha_fin_vigencia' => optional($this->fecha_fin_vigencia)?->format('Y-m-d H:i:s'),
             'numero_inicial' => $this->numero_inicial,

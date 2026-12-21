@@ -8,10 +8,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EventoSignificativoPaquete extends Model
 {
+    protected static function booted(): void
+    {
+        static::creating(function (self $paquete): void {
+            if (blank($paquete->siat_version)) {
+                $paquete->siat_version = \App\Support\SiatVersion::current();
+            }
+        });
+    }
+
     protected $table = 'evento_significativo_paquetes';
 
     protected $fillable = [
         'evento_significativo_id',
+        'siat_version',
         'cufd_envio_id',
         'numero_paquete',
         'cantidad_facturas',

@@ -51,6 +51,7 @@ class CuisRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->update(['estado' => false]);
     }
 
@@ -72,6 +73,7 @@ class CuisRepository
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->when($ambiente !== null, fn ($query) => $query->where('ambiente_facturacion', $ambiente))
+            ->where('siat_version', \App\Support\SiatVersion::current())
             ->where('estado', true)
             ->where(function ($query) {
                 $query->whereNull('fecha_vigencia')

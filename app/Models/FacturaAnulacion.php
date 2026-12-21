@@ -11,6 +11,7 @@ class FacturaAnulacion extends Model
 
     protected $fillable = [
         'factura_id',
+        'siat_version',
         'codigo_motivo_anulacion',
         'descripcion_motivo',
         'fecha_anulacion',

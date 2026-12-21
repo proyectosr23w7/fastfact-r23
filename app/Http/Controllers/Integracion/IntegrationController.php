@@ -117,6 +117,7 @@ class IntegrationController extends Controller
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
             ->where('estado', true)
             ->where(function ($query) {
                 $query->whereNull('fecha_vigencia')
@@ -159,6 +160,7 @@ class IntegrationController extends Controller
             ->where('sucursal_id', $sucursalId)
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
+            ->where('siat_version', \App\Support\SiatVersion::current($configuracion))
             ->where('estado', true)
             ->where(function ($query) {
                 $query->whereNull('fecha_vigencia')

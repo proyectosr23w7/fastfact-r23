@@ -863,6 +863,7 @@ onMounted(async () => {
                                                     item.ambiente_facturacion,
                                                 )
                                             }}
+                                            · {{ String(item.siat_version ?? 'v2').toUpperCase() }}
                                         </td>
                                         <td class="px-4 py-3">
                                             <span
