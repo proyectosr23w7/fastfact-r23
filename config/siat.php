@@ -15,6 +15,16 @@ return [
             'factura_electronica_compra_venta' => resource_path('siat/xsd/facturaElectronicaCompraVenta.xsd'),
             'factura_computarizada_compra_venta' => resource_path('siat/xsd/facturaComputarizadaCompraVenta.xsd'),
         ],
+        'xsd_by_version' => [
+            'v2' => [
+                'factura_electronica_compra_venta' => resource_path('siat/xsd/facturaElectronicaCompraVenta.xsd'),
+                'factura_computarizada_compra_venta' => resource_path('siat/xsd/facturaComputarizadaCompraVenta.xsd'),
+            ],
+            'v3' => [
+                'factura_electronica_compra_venta' => resource_path('siat/v3/compra-venta/facturaElectronicaCompraVenta.xsd'),
+                'factura_computarizada_compra_venta' => resource_path('siat/v3/compra-venta/facturaComputarizadaCompraVenta.xsd'),
+            ],
+        ],
     ],
 
     'environments' => [
@@ -23,13 +33,22 @@ return [
             'codigo_ambiente' => 2,
             'token_header' => 'Authorization',
             'token_prefix' => 'Token',
-            'modules' => [
-                'codigos' => env('SIAT_PILOTO_CODIGOS_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionCodigos?wsdl'),
-                'sincronizacion' => env('SIAT_PILOTO_SINCRONIZACION_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionSincronizacion?wsdl'),
-                'operaciones' => env('SIAT_PILOTO_OPERACIONES_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionOperaciones?wsdl'),
-                // Para el documento sector Factura Compra-Venta, SIAT usa este servicio en ambas modalidades.
-                'facturacion_computarizada' => env('SIAT_PILOTO_FACTURACION_COMPUTARIZADA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
-                'facturacion_electronica' => env('SIAT_PILOTO_FACTURACION_ELECTRONICA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+            'modules_by_version' => [
+                'v2' => [
+                    'codigos' => env('SIAT_PILOTO_CODIGOS_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionCodigos?wsdl'),
+                    'sincronizacion' => env('SIAT_PILOTO_SINCRONIZACION_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionSincronizacion?wsdl'),
+                    'operaciones' => env('SIAT_PILOTO_OPERACIONES_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/FacturacionOperaciones?wsdl'),
+                    // Para Compra-Venta, SIAT usa el mismo servicio en ambas modalidades.
+                    'facturacion_computarizada' => env('SIAT_PILOTO_FACTURACION_COMPUTARIZADA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+                    'facturacion_electronica' => env('SIAT_PILOTO_FACTURACION_ELECTRONICA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+                ],
+                'v3' => [
+                    'codigos' => env('SIAT_PILOTO_V3_CODIGOS_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionCodigos?wsdl'),
+                    'sincronizacion' => env('SIAT_PILOTO_V3_SINCRONIZACION_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionSincronizacion?wsdl'),
+                    'operaciones' => env('SIAT_PILOTO_V3_OPERACIONES_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionOperaciones?wsdl'),
+                    'facturacion_computarizada' => env('SIAT_PILOTO_V3_FACTURACION_COMPUTARIZADA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/sf/ServicioFacturacionCompraVenta?wsdl'),
+                    'facturacion_electronica' => env('SIAT_PILOTO_V3_FACTURACION_ELECTRONICA_WSDL', 'https://pilotosiatservicios.impuestos.gob.bo/sf/ServicioFacturacionCompraVenta?wsdl'),
+                ],
             ],
         ],
         'produccion' => [
@@ -37,12 +56,14 @@ return [
             'codigo_ambiente' => 1,
             'token_header' => 'Authorization',
             'token_prefix' => 'Token',
-            'modules' => [
-                'codigos' => env('SIAT_PRODUCCION_CODIGOS_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionCodigos?wsdl'),
-                'sincronizacion' => env('SIAT_PRODUCCION_SINCRONIZACION_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionSincronizacion?wsdl'),
-                'operaciones' => env('SIAT_PRODUCCION_OPERACIONES_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionOperaciones?wsdl'),
-                'facturacion_computarizada' => env('SIAT_PRODUCCION_FACTURACION_COMPUTARIZADA_WSDL', 'https://siatrest.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
-                'facturacion_electronica' => env('SIAT_PRODUCCION_FACTURACION_ELECTRONICA_WSDL', 'https://siatrest.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+            'modules_by_version' => [
+                'v2' => [
+                    'codigos' => env('SIAT_PRODUCCION_CODIGOS_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionCodigos?wsdl'),
+                    'sincronizacion' => env('SIAT_PRODUCCION_SINCRONIZACION_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionSincronizacion?wsdl'),
+                    'operaciones' => env('SIAT_PRODUCCION_OPERACIONES_WSDL', 'https://siatrest.impuestos.gob.bo/v2/FacturacionOperaciones?wsdl'),
+                    'facturacion_computarizada' => env('SIAT_PRODUCCION_FACTURACION_COMPUTARIZADA_WSDL', 'https://siatrest.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+                    'facturacion_electronica' => env('SIAT_PRODUCCION_FACTURACION_ELECTRONICA_WSDL', 'https://siatrest.impuestos.gob.bo/v2/ServicioFacturacionCompraVenta?wsdl'),
+                ],
             ],
         ],
     ],

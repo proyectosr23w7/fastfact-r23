@@ -13,9 +13,11 @@ class SiatEndpointResolver
 
         $environmentKey = $this->normalizeEnvironment($configuracion?->ambiente_facturacion);
         $environmentConfig = config("siat.environments.{$environmentKey}", []);
-        $modules = $this->modules($environmentKey);
+        $version = $this->normalizeVersion(config('siat.soap_version', 'v2'));
+        $modules = $this->modules($environmentKey, $version);
 
         return [
+            'version' => $version,
             'environment' => [
                 'key' => $environmentKey,
                 'label' => $environmentConfig['label'] ?? ucfirst($environmentKey),
@@ -70,9 +72,9 @@ class SiatEndpointResolver
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function modules(string $environmentKey): array
+    private function modules(string $environmentKey, string $version): array
     {
-        $modules = config("siat.environments.{$environmentKey}.modules", []);
+        $modules = config("siat.environments.{$environmentKey}.modules_by_version.{$version}", []);
 
         return collect($modules)
             ->map(fn ($wsdl, $key) => [
@@ -88,6 +90,11 @@ class SiatEndpointResolver
     private function normalizeEnvironment(?string $environment): string
     {
         return in_array($environment, ['piloto', 'produccion'], true) ? $environment : 'piloto';
+    }
+
+    private function normalizeVersion(?string $version): string
+    {
+        return in_array($version, ['v2', 'v3'], true) ? $version : 'v2';
     }
 
     private function moduleLabel(string $module): string
