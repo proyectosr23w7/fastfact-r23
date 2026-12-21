@@ -94,6 +94,7 @@ return [
             'metodos_pago' => 'sincronizarParametricaTipoMetodoPago',
         ],
         'operaciones' => [
+            'registro_punto_venta' => 'registroPuntoVenta',
             'registro_evento_significativo' => 'registroEventoSignificativo',
         ],
         'facturacion' => [

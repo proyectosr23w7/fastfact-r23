@@ -86,6 +86,8 @@ Route::middleware(['web', 'auth'])->prefix('configuracion')->group(function () {
     Route::apiResource('puntos-venta', PuntoVentaController::class)
         ->middleware('permission:configuracion.puntos_venta.manage')
         ->parameters(['puntos-venta' => 'punto_venta']);
+    Route::post('puntos-venta/{punto_venta}/registrar-siat', [PuntoVentaController::class, 'registrarSiat'])
+        ->middleware('permission:configuracion.puntos_venta.manage');
 });
 
 Route::middleware(['web', 'auth'])->prefix('seguridad')->group(function () {

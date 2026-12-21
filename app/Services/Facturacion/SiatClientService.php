@@ -93,6 +93,59 @@ class SiatClientService
         );
     }
 
+    public function registrarPuntoVenta(array $data): array
+    {
+        $configuracion = Configuracion::current();
+        $empresa = Empresa::query()->first();
+        $sucursal = Sucursal::query()->find($data['sucursal_id'] ?? null);
+
+        if (! $configuracion?->facturacionSiatActiva() || ! $empresa || ! $sucursal) {
+            return $this->error('SIAT_CONTEXT_INVALID', 'Faltan la configuración SIAT, la empresa o la sucursal.');
+        }
+        if ($configuracion->ambiente_facturacion !== 'piloto' || \App\Support\SiatVersion::current($configuracion) !== 'v3') {
+            return $this->error('SIAT_VERSION_INVALID', 'El registro automático de puntos está habilitado solo para V3 piloto.');
+        }
+
+        $cuisSucursal = \App\Models\Cuis::query()
+            ->where('sucursal_id', $sucursal->id)
+            ->where('ambiente_facturacion', 'piloto')
+            ->where('siat_version', 'v3')
+            ->whereHas('puntoVenta', fn ($query) => $query->where('codigo', 0))
+            ->where('estado', true)
+            ->where(function ($query) {
+                $query->whereNull('fecha_vigencia')->orWhere('fecha_vigencia', '>=', now());
+            })
+            ->latest('fecha_vigencia')
+            ->value('codigo');
+
+        if (blank($cuisSucursal)) {
+            return $this->error('SIAT_CUIS_SUCURSAL_MISSING', 'Solicita primero un CUIS V3 para el punto de venta 0 de esta sucursal.');
+        }
+
+        $endpoint = $this->endpointResolver->resolve('operaciones', $configuracion);
+        $payload = [
+            'codigoAmbiente' => 2,
+            'codigoModalidad' => $this->modalidadCode($configuracion),
+            'codigoSistema' => (string) $configuracion->codigo_sistema,
+            'codigoSucursal' => (int) $sucursal->codigo,
+            'codigoTipoPuntoVenta' => (int) $data['codigo_tipo_punto_venta'],
+            'cuis' => (string) $cuisSucursal,
+            'descripcion' => (string) (($data['descripcion'] ?? null) ?: $data['nombre']),
+            'nit' => (int) preg_replace('/\D+/', '', (string) $empresa->nit),
+            'nombrePuntoVenta' => (string) $data['nombre'],
+        ];
+
+        return $this->normalizeSiatResponse(
+            $this->callWithFallback(
+                $endpoint,
+                $this->operations('siat.soap_methods.operaciones.registro_punto_venta'),
+                $payload,
+                $this->authData($configuracion),
+            ),
+            ['codigo_field' => ['codigoPuntoVenta']],
+        );
+    }
+
     public function solicitarCufd(array $context): array
     {
         $prepared = $this->buildOperationalContext($context, requireCuis: true);
@@ -801,6 +854,7 @@ class SiatClientService
                     && ! str_contains($message, "has no 'solicitudcufd' property")
                     && ! str_contains($message, "has no 'solicitudsincronizacion' property")
                     && ! str_contains($message, "has no 'solicitudeventosignificativo' property")
+                    && ! str_contains($message, "has no 'solicitudregistropuntoventa' property")
                     && ! str_contains($message, "has no 'solicitudserviciorecepcionfactura' property")
                     && ! str_contains($message, "has no 'solicitudserviciorecepcionpaquete' property")
                     && ! str_contains($message, "has no 'solicitudserviciovalidacionrecepcionpaquete' property")
@@ -949,6 +1003,11 @@ class SiatClientService
                 ['label' => 'wrapper_solicitud_evento', 'payload' => ['SolicitudEventoSignificativo' => $payload]],
                 ['label' => 'wrapper_solicitud_evento_lower', 'payload' => ['solicitudEventoSignificativo' => $payload]],
                 ['label' => 'soapparam_solicitud_evento', 'payload' => [new SoapParam($payloadObject, 'SolicitudEventoSignificativo')]],
+                ['label' => 'plain_payload', 'payload' => $payload],
+            ],
+            'registropuntoventa' => [
+                ['label' => 'wrapper_registro_punto', 'payload' => ['SolicitudRegistroPuntoVenta' => $payload]],
+                ['label' => 'wrapper_registro_punto_lower', 'payload' => ['solicitudRegistroPuntoVenta' => $payload]],
                 ['label' => 'plain_payload', 'payload' => $payload],
             ],
             'recepcionfactura' => [

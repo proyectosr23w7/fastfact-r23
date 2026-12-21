@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Configuracion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Configuracion\PuntoVenta\StorePuntoVentaRequest;
+use App\Http\Requests\Configuracion\PuntoVenta\RegistrarPuntoVentaSiatRequest;
 use App\Http\Requests\Configuracion\PuntoVenta\UpdatePuntoVentaRequest;
 use App\Http\Resources\Configuracion\PuntoVentaResource;
 use App\Http\Resources\Configuracion\SucursalResource;
@@ -43,6 +44,19 @@ class PuntoVentaController extends Controller
     {
         return response()->json([
             'data' => PuntoVentaResource::make($puntoVenta->load(['sucursal:id,codigo,nombre', 'cuisVigente']))->resolve(),
+        ]);
+    }
+
+    public function registrarSiat(RegistrarPuntoVentaSiatRequest $request, PuntoVenta $puntoVenta): JsonResponse
+    {
+        $puntoVenta = $this->service->registrarEnSiat(
+            $puntoVenta,
+            (int) $request->validated('codigo_tipo_punto_venta'),
+        );
+
+        return response()->json([
+            'data' => PuntoVentaResource::make($puntoVenta->load(['sucursal:id,codigo,nombre', 'cuisVigente']))->resolve(),
+            'message' => 'Punto de venta registrado en SIAT piloto correctamente.',
         ]);
     }
 

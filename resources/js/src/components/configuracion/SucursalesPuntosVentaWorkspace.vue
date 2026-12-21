@@ -50,6 +50,8 @@ type PuntoVenta = {
     id: number;
     sucursal_id: number;
     codigo: number;
+    codigo_tipo_punto_venta?: number | null;
+    siat_registrado_v3_at?: string | null;
     nombre: string;
     descripcion: string | null;
     tipo_impresion:
@@ -132,11 +134,22 @@ const departamentos = [
 const puntoForm = reactive({
     sucursal_id: '' as string | number,
     codigo: 0,
+    codigo_tipo_punto_venta: '' as string | number,
+    siat_registrado_v3_at: null as string | null,
     nombre: '',
     descripcion: '',
     tipo_impresion: 'ticket' as PuntoVenta['tipo_impresion'],
     estado: true,
 });
+
+const tiposPuntoSiat = [
+    { codigo: 1, nombre: 'Comisionista' },
+    { codigo: 2, nombre: 'Ventanilla de cobranza' },
+    { codigo: 3, nombre: 'Punto móvil' },
+    { codigo: 4, nombre: 'YPFB' },
+    { codigo: 5, nombre: 'Cajero' },
+    { codigo: 6, nombre: 'Venta conjunta' },
+];
 
 const normalize = (value: unknown) =>
     String(value ?? '')
@@ -412,6 +425,8 @@ const resetPuntoForm = (sucursalId?: number) => {
     puntoForm.sucursal_id =
         sucursalId ?? selectedSucursalId.value ?? sucursales.value[0]?.id ?? '';
     puntoForm.codigo = 0;
+    puntoForm.codigo_tipo_punto_venta = '';
+    puntoForm.siat_registrado_v3_at = null;
     puntoForm.nombre = '';
     puntoForm.descripcion = '';
     puntoForm.tipo_impresion = 'ticket';
@@ -434,6 +449,8 @@ const openEditPunto = (punto: PuntoVenta) => {
     puntoErrors.value = {};
     puntoForm.sucursal_id = punto.sucursal_id;
     puntoForm.codigo = Number(punto.codigo);
+    puntoForm.codigo_tipo_punto_venta = punto.codigo_tipo_punto_venta ?? '';
+    puntoForm.siat_registrado_v3_at = punto.siat_registrado_v3_at ?? null;
     puntoForm.nombre = punto.nombre;
     puntoForm.descripcion = punto.descripcion ?? '';
     puntoForm.tipo_impresion = punto.tipo_impresion;
@@ -449,6 +466,7 @@ const savePunto = async () => {
         const payload = {
             sucursal_id: Number(puntoForm.sucursal_id),
             codigo: Number(puntoForm.codigo),
+            codigo_tipo_punto_venta: puntoForm.codigo_tipo_punto_venta === '' ? null : Number(puntoForm.codigo_tipo_punto_venta),
             nombre: puntoForm.nombre,
             descripcion: puntoForm.descripcion,
             tipo_impresion: puntoForm.tipo_impresion,
@@ -476,6 +494,30 @@ const savePunto = async () => {
                 ],
             };
         }
+    } finally {
+        savingPunto.value = false;
+    }
+};
+
+const registerPuntoSiat = async () => {
+    if (!editingPuntoId.value) return;
+    if (puntoForm.codigo_tipo_punto_venta === '') {
+        puntoErrors.value = { codigo_tipo_punto_venta: ['Selecciona el tipo de punto de venta SIAT.'] };
+        return;
+    }
+    savingPunto.value = true;
+    puntoErrors.value = {};
+    try {
+        const response = await puntoVentaService.registerSiat(editingPuntoId.value, Number(puntoForm.codigo_tipo_punto_venta));
+        const saved = response.data as PuntoVenta;
+        await load(saved.sucursal_id);
+        expandedSucursalId.value = saved.sucursal_id;
+        feedback.value = `Punto de venta registrado en SIAT V3 con código ${saved.codigo}.`;
+        puntoDialogOpen.value = false;
+    } catch (error) {
+        puntoErrors.value = error instanceof ApiError && error.status === 422
+            ? error.errors
+            : { general: [error instanceof Error ? error.message : 'No se pudo registrar el punto en SIAT.'] };
     } finally {
         savingPunto.value = false;
     }
@@ -1121,6 +1163,7 @@ onMounted(() => load());
                                                                                 )
                                                                             }}
                                                                         </span>
+                                                                        <span v-if="punto.siat_registrado_v3_at" class="ml-2 rounded-md bg-sky-100 px-2 py-1 font-semibold text-sky-800">SIAT V3</span>
                                                                     </td>
                                                                     <td
                                                                         class="px-3 py-3"
@@ -1752,8 +1795,7 @@ onMounted(() => load());
                             : 'Nuevo punto de venta'
                     }}</DialogTitle>
                     <DialogDescription class="text-emerald-50/80"
-                        >Configura la caja y su formato de impresion sin alterar
-                        los codigos existentes.</DialogDescription
+                        >En piloto V3, SIAT asigna el código al registrar un punto nuevo.</DialogDescription
                     >
                 </DialogHeader>
                 <form class="space-y-5 p-6" @submit.prevent="savePunto">
@@ -1774,6 +1816,7 @@ onMounted(() => load());
                                 v-model="puntoForm.sucursal_id"
                                 class="company-select"
                                 required
+                                :disabled="Boolean(puntoForm.siat_registrado_v3_at)"
                             >
                                 <option value="" disabled>
                                     Selecciona una sucursal
@@ -1802,8 +1845,18 @@ onMounted(() => load());
                                 min="0"
                                 class="company-input"
                                 required
+                                :disabled="Boolean(puntoForm.siat_registrado_v3_at)"
                             />
                             <InputError :message="puntoErrors.codigo?.[0]" />
+                        </div>
+                        <div class="company-field md:col-span-2">
+                            <Label for="punto-tipo-siat" class="company-label">Tipo de punto de venta SIAT</Label>
+                            <select id="punto-tipo-siat" v-model="puntoForm.codigo_tipo_punto_venta" class="company-select" :disabled="Boolean(puntoForm.siat_registrado_v3_at)">
+                                <option value="">Selecciona el tipo según tu actividad</option>
+                                <option v-for="tipo in tiposPuntoSiat" :key="tipo.codigo" :value="tipo.codigo">{{ tipo.codigo }} - {{ tipo.nombre }}</option>
+                            </select>
+                            <InputError :message="puntoErrors.codigo_tipo_punto_venta?.[0]" />
+                            <p class="text-xs text-muted-foreground">Obligatorio para registrar en SIAT V3 piloto. Guarda el nombre y la descripción antes de registrar un punto existente.</p>
                         </div>
                         <div class="company-field">
                             <Label for="punto-nombre" class="company-label"
@@ -1881,6 +1934,7 @@ onMounted(() => load());
                         </label>
                     </div>
                     <div class="flex justify-end gap-3">
+                        <Button v-if="editingPuntoId && Number(puntoForm.codigo) > 0 && !puntoForm.siat_registrado_v3_at" type="button" variant="outline" :disabled="savingPunto" @click="registerPuntoSiat">Registrar en SIAT V3</Button>
                         <Button
                             type="button"
                             variant="outline"

@@ -15,6 +15,9 @@ class PuntoVenta extends Model
     protected $fillable = [
         'sucursal_id',
         'codigo',
+        'codigo_tipo_punto_venta',
+        'siat_registrado_v3_at',
+        'siat_registro_mensaje',
         'nombre',
         'descripcion',
         'tipo_impresion',
@@ -25,6 +28,7 @@ class PuntoVenta extends Model
     {
         return [
             'estado' => 'boolean',
+            'siat_registrado_v3_at' => 'datetime',
         ];
     }
 
