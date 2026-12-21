@@ -487,6 +487,12 @@ onMounted(store.load);
         ]"
     >
         <template #actions>
+            <Link
+                v-if="isSuperadmin"
+                href="/facturacion/pruebas-siat-v3"
+                class="inline-flex h-11 items-center rounded-md border px-4 text-sm font-semibold"
+                >Pruebas SIAT V3</Link
+            >
             <Button
                 v-if="capabilities.emitir"
                 class="h-11 bg-[#168447] px-5 text-white hover:bg-[#116f3b]"

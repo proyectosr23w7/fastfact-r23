@@ -163,6 +163,8 @@ Route::middleware(['web', 'auth'])->prefix('ventas')->group(function () {
 });
 
 Route::middleware(['web', 'auth'])->prefix('facturacion')->group(function () {
+    Route::get('pruebas-siat-v3/estado', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'estado'])
+        ->middleware('superadmin');
     Route::get('sincronizaciones/catalogos', [SiatSyncController::class, 'index'])->middleware('permission:facturacion.siat.sync,facturacion.catalogos.manage');
     Route::post('sincronizaciones/catalogos', [SiatSyncController::class, 'sincronizar'])->middleware('permission:facturacion.siat.sync');
     Route::patch('catalogos/metodos-pago/{metodo_pago}/estado', [SiatSyncController::class, 'updateMetodoPagoEstado'])->middleware('permission:facturacion.catalogos.manage');

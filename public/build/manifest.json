@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-DEIKDvpJ.js",
+    "file": "assets/app-CNVe-ubB.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -235,6 +235,7 @@
       "resources/js/src/views/facturacion/EventoSignificativoView.vue",
       "resources/js/src/views/facturacion/FacturaDirectaView.vue",
       "resources/js/src/views/facturacion/FacturaView.vue",
+      "resources/js/src/views/facturacion/PruebasSiatV3View.vue",
       "resources/js/src/views/facturacion/SincronizacionSiatView.vue",
       "resources/js/src/views/inventario/ArticuloView.vue",
       "resources/js/src/views/inventario/CategoriaView.vue",
@@ -277,7 +278,7 @@
       "resources/js/pages/settings/TwoFactor.vue"
     ],
     "css": [
-      "assets/app-BKJxTiMQ.css"
+      "assets/app-4qmF5xkY.css"
     ]
   },
   "resources/js/pages/Dashboard.vue": {
@@ -462,7 +463,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-DJObZKI3.js",
+    "file": "assets/Appearance-qh9q9bi4.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -728,7 +729,7 @@
     ]
   },
   "resources/js/src/views/facturacion/FacturaView.vue": {
-    "file": "assets/FacturaView-xAg5xA_k.js",
+    "file": "assets/FacturaView-bwRd_3l9.js",
     "name": "FacturaView",
     "src": "resources/js/src/views/facturacion/FacturaView.vue",
     "isDynamicEntry": true,
@@ -743,6 +744,24 @@
       "_facturacionService-CUuSEELZ.js",
       "_vendor-P2biUkuU.js",
       "_ui-vendor-jbXiC9T3.js",
+      "_AppLayout.vue_vue_type_script_setup_true_lang-B9lXL-hy.js"
+    ]
+  },
+  "resources/js/src/views/facturacion/PruebasSiatV3View.vue": {
+    "file": "assets/PruebasSiatV3View-BOMeR1Z2.js",
+    "name": "PruebasSiatV3View",
+    "src": "resources/js/src/views/facturacion/PruebasSiatV3View.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_framework-CKEgRTuc.js",
+      "_ui-kit-CKGZFFeV.js",
+      "_ModulePageLayout.vue_vue_type_script_setup_true_lang-DigWv9nK.js",
+      "_apiClient-CNUX18Uj.js",
+      "_facturacionService-CUuSEELZ.js",
+      "_vendor-P2biUkuU.js",
+      "_ui-vendor-jbXiC9T3.js",
+      "_app-shell-DE7h4SXr.js",
+      "_icons-TXf04xOS.js",
       "_AppLayout.vue_vue_type_script_setup_true_lang-B9lXL-hy.js"
     ]
   },

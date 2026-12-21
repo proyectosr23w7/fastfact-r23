@@ -3,6 +3,7 @@
 use App\Http\Controllers\Centralizacion\CentralizacionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Facturacion\FacturaPublicaController;
+use App\Http\Controllers\Facturacion\PruebasSiatV3Controller;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,6 +28,9 @@ Route::middleware(['auth', 'permission:sistema.access'])->group(function () {
 });
 
 Route::middleware(['auth', 'permission:sistema.access', 'empresa.configurada'])->group(function () {
+    Route::get('facturacion/pruebas-siat-v3', [PruebasSiatV3Controller::class, 'index'])
+        ->middleware('superadmin')
+        ->name('facturacion.pruebas-siat-v3.page');
     Route::get('configuracion/configuracion', fn () => Inertia::render('configuracion/ConfiguracionView'))
         ->middleware('permission:configuracion.general.manage')
         ->name('configuracion.configuracion.page');
