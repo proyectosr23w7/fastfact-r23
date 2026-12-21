@@ -82,11 +82,24 @@ class SiatEndpointResolver
             ->map(fn ($wsdl, $key) => [
                 'key' => $key,
                 'label' => $this->moduleLabel((string) $key),
-                'wsdl' => $wsdl,
+                'wsdl' => $this->normalizeWsdl($wsdl, $environmentKey, $version),
                 'configured' => filled($wsdl),
             ])
             ->values()
             ->all();
+    }
+
+    private function normalizeWsdl(mixed $wsdl, string $environment, string $version): mixed
+    {
+        if ($environment === 'piloto' && $version === 'v3' && is_string($wsdl)) {
+            return str_replace(
+                'https://pilotosiatservicios.impuestos.gob.bo/sf/',
+                'https://pilotosiatservicios.impuestos.gob.bo/sfd/',
+                $wsdl,
+            );
+        }
+
+        return $wsdl;
     }
 
     private function normalizeEnvironment(?string $environment): string

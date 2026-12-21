@@ -29,13 +29,13 @@ test('the pilot V3 profile resolves the SIAT-provided SF WSDLs', function () {
 
     expect($resolver->profile($configuration)['version'])->toBe('v3')
         ->and($resolver->resolve('codigos', $configuration)['wsdl'])
-        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionCodigos?wsdl')
+        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sfd/FacturacionCodigos?wsdl')
         ->and($resolver->resolve('sincronizacion', $configuration)['wsdl'])
-        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionSincronizacion?wsdl')
+        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sfd/FacturacionSincronizacion?wsdl')
         ->and($resolver->resolve('operaciones', $configuration)['wsdl'])
-        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionOperaciones?wsdl')
+        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sfd/FacturacionOperaciones?wsdl')
         ->and($resolver->facturacionModule(TipoFacturacionEnum::COMPUTARIZADA->value, $configuration)['wsdl'])
-        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sf/ServicioFacturacionCompraVenta?wsdl');
+        ->toBe('https://pilotosiatservicios.impuestos.gob.bo/sfd/ServicioFacturacionCompraVenta?wsdl');
 });
 
 test('V3 is not configured for production without explicit official endpoints', function () {
@@ -43,6 +43,14 @@ test('V3 is not configured for production without explicit official endpoints', 
 
     expect($endpoint['configured'])->toBeFalse()
         ->and($endpoint['wsdl'])->toBeNull();
+});
+
+test('an older pilot override using sf resolves to the published sfd endpoint', function () {
+    config(['siat.environments.piloto.modules_by_version.v3.codigos' => 'https://pilotosiatservicios.impuestos.gob.bo/sf/FacturacionCodigos?wsdl']);
+
+    $endpoint = (new SiatEndpointResolver)->resolve('codigos', siatResolverConfiguration('piloto', 'v3'));
+
+    expect($endpoint['wsdl'])->toBe('https://pilotosiatservicios.impuestos.gob.bo/sfd/FacturacionCodigos?wsdl');
 });
 
 test('unknown SIAT versions fall back to V2', function () {
