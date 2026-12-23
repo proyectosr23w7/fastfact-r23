@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button';
 import ModulePageLayout from '@/layouts/modules/ModulePageLayout.vue';
+import PruebasSiatV3Etapas from '@/src/components/facturacion/PruebasSiatV3Etapas.vue';
 import { apiClient } from '@/src/services/apiClient';
 import { facturacionService } from '@/src/services/facturacionService';
 import { computed, onMounted, ref } from 'vue';
@@ -419,60 +420,7 @@ onMounted(cargar);
                 </div>
             </section>
 
-            <section class="company-panel p-5">
-                <h2 class="text-lg font-semibold">Secuencia de prueba</h2>
-                <p class="mt-1 text-sm text-muted-foreground">
-                    Ejecuta cada caso en el punto seleccionado y actualiza el
-                    estado para ver la evidencia local. La aceptación final se
-                    comprueba en el seguimiento de SIAT.
-                </p>
-                <ol class="mt-4 grid gap-3 md:grid-cols-2">
-                    <li
-                        v-for="paso in [
-                            {
-                                titulo: '1. Sincronizaciones',
-                                detalle:
-                                    'Sincroniza y revisa los 18 métodos publicados para V3, incluida fecha y hora.',
-                                href: '/facturacion/sincronizaciones-siat',
-                                accion: 'Ver sincronización',
-                            },
-                            {
-                                titulo: '2. Emisión en línea',
-                                detalle:
-                                    'Emite una factura real de prueba en el piloto y conserva su CUF y código de recepción.',
-                                href: '/facturacion/facturas/nueva',
-                                accion: 'Nueva factura',
-                            },
-                            {
-                                titulo: '3. Consulta, anulación y reversión',
-                                detalle:
-                                    'Consulta la factura en SIAT, anúlala y revierte la anulación desde su detalle.',
-                                href: '/facturacion/facturas',
-                                accion: 'Ver facturas',
-                            },
-                            {
-                                titulo: '4. Contingencia y paquete',
-                                detalle:
-                                    'Abre un evento, emite fuera de línea, ciérralo y procesa su recuperación.',
-                                href: '/facturacion/eventos-significativos',
-                                accion: 'Ver eventos',
-                            },
-                        ]"
-                        :key="paso.titulo"
-                        class="rounded-lg border p-4"
-                    >
-                        <h3 class="font-semibold">{{ paso.titulo }}</h3>
-                        <p class="my-2 text-sm text-muted-foreground">
-                            {{ paso.detalle }}
-                        </p>
-                        <a
-                            :href="paso.href"
-                            class="text-sm font-semibold text-emerald-700 underline"
-                            >{{ paso.accion }}</a
-                        >
-                    </li>
-                </ol>
-            </section>
+            <PruebasSiatV3Etapas />
 
             <section v-if="estado" class="company-panel p-5">
                 <h2 class="text-lg font-semibold">

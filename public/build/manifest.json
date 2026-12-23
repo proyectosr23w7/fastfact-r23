@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-CpF_Sp2W.js",
+    "file": "assets/app-CL1sPhLv.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -278,7 +278,7 @@
       "resources/js/pages/settings/TwoFactor.vue"
     ],
     "css": [
-      "assets/app-4qmF5xkY.css"
+      "assets/app-Tia1PCz5.css"
     ]
   },
   "resources/js/pages/Dashboard.vue": {
@@ -463,7 +463,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-CaArR6kI.js",
+    "file": "assets/Appearance-Qyps4MVp.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -748,7 +748,7 @@
     ]
   },
   "resources/js/src/views/facturacion/PruebasSiatV3View.vue": {
-    "file": "assets/PruebasSiatV3View-BWTZiyDY.js",
+    "file": "assets/PruebasSiatV3View-4Y-QPR-W.js",
     "name": "PruebasSiatV3View",
     "src": "resources/js/src/views/facturacion/PruebasSiatV3View.vue",
     "isDynamicEntry": true,
