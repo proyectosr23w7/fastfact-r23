@@ -169,6 +169,8 @@ Route::middleware(['web', 'auth'])->prefix('facturacion')->group(function () {
         ->middleware('superadmin');
     Route::post('pruebas-siat-v3/eventos/{evento}/reparar-cufd', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'repararCufdEventoPrueba'])
         ->middleware('superadmin');
+    Route::post('pruebas-siat-v3/eventos/{evento}/reiniciar-fechas', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'reiniciarFechasEventoPrueba'])
+        ->middleware('superadmin');
     Route::get('sincronizaciones/catalogos', [SiatSyncController::class, 'index'])->middleware('permission:facturacion.siat.sync,facturacion.catalogos.manage');
     Route::post('sincronizaciones/catalogos', [SiatSyncController::class, 'sincronizar'])->middleware('permission:facturacion.siat.sync');
     Route::patch('catalogos/metodos-pago/{metodo_pago}/estado', [SiatSyncController::class, 'updateMetodoPagoEstado'])->middleware('permission:facturacion.catalogos.manage');

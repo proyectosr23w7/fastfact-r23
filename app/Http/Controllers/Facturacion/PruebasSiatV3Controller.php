@@ -175,6 +175,10 @@ class PruebasSiatV3Controller extends Controller
                     'punto_venta_id' => $evento->punto_venta_id,
                     'codigo_evento' => (string) $evento->codigo_evento,
                     'estado' => $evento->estado,
+                    'rango_fechas_invalido' => (bool) ($evento->fecha_fin && (
+                        $evento->fecha_fin->lessThanOrEqualTo($evento->fecha_inicio)
+                        || str_contains(mb_strtoupper((string) ($evento->datos_respuesta_siat['message'] ?? '')), 'RANGO DE FECHAS')
+                    )),
                     'cufd_valido' => filled($evento->cufdEvento?->codigo_interno),
                     'codigo_recepcion' => $evento->codigo_recepcion,
                     'facturas' => (int) $evento->facturas_count,
@@ -300,6 +304,47 @@ class PruebasSiatV3Controller extends Controller
         ]);
 
         return response()->json(['success' => true, 'data' => ['evento_id' => $evento->id, 'reparado' => true]]);
+    }
+
+    public function reiniciarFechasEventoPrueba(EventoSignificativo $evento, CufdRepository $repository): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $evento->load('sucursal', 'puntoVenta');
+        abort_unless($evento->siat_version === 'v3'
+            && $evento->ambiente_facturacion === 'piloto'
+            && $evento->observacion_interna === self::EVENTO_ETAPA_13
+            && (int) $evento->sucursal?->codigo === 0
+            && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
+
+        $mensaje = mb_strtoupper((string) ($evento->datos_respuesta_siat['message'] ?? ''));
+        abort_unless(in_array($evento->estado, ['cerrado_local', 'observado_siat'], true)
+            && $evento->fecha_fin
+            && ($evento->fecha_fin->lessThanOrEqualTo($evento->fecha_inicio)
+                || str_contains($mensaje, 'RANGO DE FECHAS'))
+            && blank($evento->codigo_recepcion)
+            && ! $evento->facturas()->exists()
+            && ! $evento->paquetes()->exists(), 422,
+            'Solo se puede corregir un evento de etapa 13 sin recepción, facturas ni paquetes y con rango de fechas inválido.');
+        abort_if(EventoSignificativo::query()
+            ->where('punto_venta_id', $evento->punto_venta_id)
+            ->where('ambiente_facturacion', 'piloto')
+            ->where('estado', 'activo_local')
+            ->where('id', '<>', $evento->id)
+            ->exists(), 422, 'Ya existe otra contingencia activa en este punto de venta.');
+
+        $cufd = $repository->ultimoGeneradoParaEvento($evento->sucursal_id, $evento->punto_venta_id, 'piloto');
+        abort_unless($cufd && filled($cufd->codigo_interno), 422, 'Solicita un CUFD V3 vigente antes de reintentar.');
+
+        $evento->update([
+            'cufd_evento_id' => $cufd->id,
+            'fecha_inicio' => now(config('app.timezone')),
+            'fecha_fin' => null,
+            'estado' => 'activo_local',
+            'cufd_recuperacion_id' => null,
+            'datos_respuesta_siat' => null,
+        ]);
+
+        return response()->json(['success' => true, 'data' => ['evento_id' => $evento->id]]);
     }
 
     private function asegurarPilotoV3(): Configuracion

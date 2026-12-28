@@ -19,6 +19,7 @@ type Evento = {
     punto_venta_id: number;
     codigo_evento: string;
     estado: string;
+    rango_fechas_invalido: boolean;
     cufd_valido: boolean;
     codigo_recepcion: string | null;
     facturas: number;
@@ -268,7 +269,21 @@ const ejecutarEventos = (caso: Caso) =>
                     'El evento creado no aparece en el estado. Actualiza antes de continuar.',
                 );
             progreso.value = `Etapa 13 · evento ${caso.codigo} · PV ${caso.punto.codigo} · ${registrados(caso) + 1}/5`;
-            if (pendiente.estado === 'activo_local') await cerrar(pendiente.id);
+            if (pendiente.rango_fechas_invalido) {
+                await apiClient.post(
+                    `/api/facturacion/pruebas-siat-v3/eventos/${pendiente.id}/reiniciar-fechas`,
+                    {},
+                );
+                await actualizar();
+                pendiente = eventos(13, caso).find((item) => item.id === pendiente?.id);
+            }
+            if (!pendiente)
+                throw new Error('No se pudo consultar el evento corregido. Actualiza antes de continuar.');
+            if (pendiente?.estado === 'activo_local') {
+                // DATETIME sin fracciones: SIAT debe recibir dos segundos distintos.
+                await new Promise((resolve) => setTimeout(resolve, 2200));
+                await cerrar(pendiente.id);
+            }
             if (!pendiente.codigo_recepcion) await recuperar(pendiente.id);
             if (
                 !eventos(13, caso).find((item) => item.id === pendiente?.id)

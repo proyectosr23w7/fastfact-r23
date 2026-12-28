@@ -215,7 +215,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-C8VgOeL0.js",
+    "file": "assets/app-2m30lr8V.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -463,7 +463,7 @@
     ]
   },
   "resources/js/pages/settings/Appearance.vue": {
-    "file": "assets/Appearance-BKsgu2cb.js",
+    "file": "assets/Appearance-BLZF5Oei.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.vue",
     "isDynamicEntry": true,
@@ -748,7 +748,7 @@
     ]
   },
   "resources/js/src/views/facturacion/PruebasSiatV3View.vue": {
-    "file": "assets/PruebasSiatV3View-Dpz5OQiA.js",
+    "file": "assets/PruebasSiatV3View-Cuz0B8IU.js",
     "name": "PruebasSiatV3View",
     "src": "resources/js/src/views/facturacion/PruebasSiatV3View.vue",
     "isDynamicEntry": true,
