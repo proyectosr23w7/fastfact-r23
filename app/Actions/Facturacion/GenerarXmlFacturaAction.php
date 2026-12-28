@@ -167,6 +167,8 @@ class GenerarXmlFacturaAction
     private function appendValue(DOMDocument $document, DOMElement $element, mixed $value, ?string $fieldName = null): void
     {
         if ($this->version === 'v3' && $fieldName === 'complemento' && ($value === null || $value === '')) {
+            $element->appendChild($document->createTextNode('0'));
+
             return;
         }
 
