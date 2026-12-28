@@ -15,8 +15,8 @@ class EventoSignificativoRepository
             ->with([
                 'sucursal:id,codigo,nombre',
                 'puntoVenta:id,sucursal_id,codigo,nombre',
-                'cufdEvento:id,codigo,codigo_control,fecha_vigencia',
-                'cufdRecuperacion:id,codigo,codigo_control,fecha_vigencia',
+                'cufdEvento:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
+                'cufdRecuperacion:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
                 'facturas:id,evento_significativo_id,evento_significativo_paquete_id,cliente_id,cafc_id,user_id,numero_factura,cuf,codigo_recepcion,codigo_emision,estado_factura,estado_sincronizacion,codigo_estado,descripcion_estado,monto_total,fecha_emision',
@@ -24,7 +24,7 @@ class EventoSignificativoRepository
                 'facturas.cafc:id,codigo,descripcion',
                 'facturas.user:id,name,email',
                 'reportes.user:id,name,email',
-                'paquetes.cufdEnvio:id,codigo,codigo_control,fecha_vigencia',
+                'paquetes.cufdEnvio:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'paquetes.user:id,name,email',
             ])
             ->withCount([
@@ -61,8 +61,8 @@ class EventoSignificativoRepository
             ->load([
                 'sucursal:id,codigo,nombre',
                 'puntoVenta:id,sucursal_id,codigo,nombre',
-                'cufdEvento:id,codigo,codigo_control,fecha_vigencia',
-                'cufdRecuperacion:id,codigo,codigo_control,fecha_vigencia',
+                'cufdEvento:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
+                'cufdRecuperacion:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
                 'facturas:id,evento_significativo_id,evento_significativo_paquete_id,cliente_id,cafc_id,user_id,numero_factura,cuf,codigo_recepcion,codigo_emision,estado_factura,estado_sincronizacion,codigo_estado,descripcion_estado,monto_total,fecha_emision',
@@ -70,7 +70,7 @@ class EventoSignificativoRepository
                 'facturas.cafc:id,codigo,descripcion',
                 'facturas.user:id,name,email',
                 'reportes.user:id,name,email',
-                'paquetes.cufdEnvio:id,codigo,codigo_control,fecha_vigencia',
+                'paquetes.cufdEnvio:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'paquetes.user:id,name,email',
             ])
             ->loadCount([
@@ -94,13 +94,13 @@ class EventoSignificativoRepository
             ->with([
                 'sucursal:id,codigo,nombre',
                 'puntoVenta:id,sucursal_id,codigo,nombre',
-                'cufdEvento:id,codigo,codigo_control,fecha_vigencia',
-                'cufdRecuperacion:id,codigo,codigo_control,fecha_vigencia',
+                'cufdEvento:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
+                'cufdRecuperacion:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
                 'facturas:id,evento_significativo_id,evento_significativo_paquete_id,cafc_id,fecha_emision,estado_factura,estado_sincronizacion,codigo_recepcion,numero_factura,cuf,xml_fiscal',
                 'facturas.cafc:id,codigo',
-                'paquetes.cufdEnvio:id,codigo,codigo_control,fecha_vigencia',
+                'paquetes.cufdEnvio:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'paquetes.facturas:id,evento_significativo_paquete_id,numero_factura,cuf,xml_fiscal,estado_sincronizacion',
                 'reportes.user:id,name,email',
             ])
@@ -204,8 +204,8 @@ class EventoSignificativoRepository
             ->with([
                 'sucursal:id,codigo,nombre',
                 'puntoVenta:id,sucursal_id,codigo,nombre',
-                'cufdEvento:id,codigo,codigo_control,fecha_vigencia',
-                'cufdRecuperacion:id,codigo,codigo_control,fecha_vigencia',
+                'cufdEvento:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
+                'cufdRecuperacion:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
                 'reportes.user:id,name,email',
@@ -220,8 +220,8 @@ class EventoSignificativoRepository
             ->with([
                 'sucursal:id,codigo,nombre',
                 'puntoVenta:id,sucursal_id,codigo,nombre',
-                'cufdEvento:id,codigo,codigo_control,fecha_vigencia',
-                'cufdRecuperacion:id,codigo,codigo_control,fecha_vigencia',
+                'cufdEvento:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
+                'cufdRecuperacion:id,codigo,codigo_control,codigo_interno,fecha_vigencia',
                 'cafc' => $this->cafcRelation(),
                 'user:id,name,email',
             ])
