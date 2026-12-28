@@ -17,6 +17,8 @@ use App\Models\FacturaAnulacion;
 use App\Models\SiatSincronizacion;
 use App\Models\SinMetodoPago;
 use App\Models\SinMotivoAnulacion;
+use App\Repositories\Facturacion\CufdRepository;
+use App\Services\Facturacion\CufdService;
 use App\Support\SiatVersion;
 use App\Services\Facturacion\SiatClientService;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +56,13 @@ class PruebasSiatV3Controller extends Controller
             ->keyBy('punto_venta_id');
 
         $cuis = $vigentes(Cuis::query());
-        $cufd = $vigentes(Cufd::query());
+        $cufd = $vigentes(Cufd::query()
+            ->whereNotNull('codigo')
+            ->where('codigo', '<>', '')
+            ->whereNotNull('codigo_control')
+            ->where('codigo_control', '<>', '')
+            ->whereNotNull('codigo_interno')
+            ->where('codigo_interno', '<>', ''));
         $eventosActivos = EventoSignificativo::query()
             ->whereIn('punto_venta_id', $ids)
             ->where('ambiente_facturacion', 'piloto')
@@ -99,6 +107,7 @@ class PruebasSiatV3Controller extends Controller
             ->where('siat_version', 'v3')
             ->whereIn('observacion_interna', [self::EVENTO_ETAPA_13, self::EVENTO_ETAPA_14])
             ->withCount('facturas')
+            ->with('cufdEvento:id,codigo_interno')
             ->with(['paquetes' => fn ($query) => $query->select('id', 'evento_significativo_id', 'cantidad_facturas', 'codigo_recepcion', 'estado', 'datos_respuesta_validacion')])
             ->orderBy('id')->get();
 
@@ -166,6 +175,7 @@ class PruebasSiatV3Controller extends Controller
                     'punto_venta_id' => $evento->punto_venta_id,
                     'codigo_evento' => (string) $evento->codigo_evento,
                     'estado' => $evento->estado,
+                    'cufd_valido' => filled($evento->cufdEvento?->codigo_interno),
                     'codigo_recepcion' => $evento->codigo_recepcion,
                     'facturas' => (int) $evento->facturas_count,
                     'paquetes' => $evento->paquetes->map(fn (EventoSignificativoPaquete $paquete) => [
@@ -255,6 +265,41 @@ class PruebasSiatV3Controller extends Controller
             'mensaje' => $respuesta['message'] ?? null,
             'validaciones' => $validaciones + 1,
         ]]);
+    }
+
+    public function repararCufdEventoPrueba(Request $request, EventoSignificativo $evento, CufdRepository $repository, CufdService $cufdService): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $evento->load('sucursal', 'puntoVenta', 'cufdEvento');
+        abort_unless($evento->siat_version === 'v3'
+            && $evento->ambiente_facturacion === 'piloto'
+            && $evento->observacion_interna === self::EVENTO_ETAPA_14
+            && (int) $evento->sucursal?->codigo === 0
+            && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
+        abort_unless($evento->estado === 'activo_local'
+            && blank($evento->codigo_recepcion)
+            && ! $evento->facturas()->exists()
+            && ! $evento->paquetes()->exists(), 422,
+            'Solo se puede reparar un evento de prueba abierto, sin facturas ni paquetes.');
+
+        if (filled($evento->cufdEvento?->codigo_interno)) {
+            return response()->json(['success' => true, 'data' => ['evento_id' => $evento->id, 'reparado' => false]]);
+        }
+
+        $cufd = $repository->vigente($evento->sucursal_id, $evento->punto_venta_id, 'piloto')
+            ?? $cufdService->registrar([
+                'sucursal_id' => $evento->sucursal_id,
+                'punto_venta_id' => $evento->punto_venta_id,
+                'forzar_nuevo' => true,
+            ], (int) $request->user()->id, $request->user());
+        abort_unless(filled($cufd->codigo_interno), 422, 'SIAT no devolvió un CUFD V3 con codigoInterno.');
+
+        $evento->update([
+            'cufd_evento_id' => $cufd->id,
+            'fecha_inicio' => now(config('app.timezone')),
+        ]);
+
+        return response()->json(['success' => true, 'data' => ['evento_id' => $evento->id, 'reparado' => true]]);
     }
 
     private function asegurarPilotoV3(): Configuracion

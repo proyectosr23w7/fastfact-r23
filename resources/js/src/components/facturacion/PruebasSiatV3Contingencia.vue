@@ -19,6 +19,7 @@ type Evento = {
     punto_venta_id: number;
     codigo_evento: string;
     estado: string;
+    cufd_valido: boolean;
     codigo_recepcion: string | null;
     facturas: number;
     paquetes: Paquete[];
@@ -140,14 +141,31 @@ const cargar = async () => {
                 : 'No se pudo consultar el estado.';
     }
 };
-const verificarPunto = (caso: Caso) => {
-    if (!caso.punto.cuis_vigente || !caso.punto.cufd_vigente)
+const asegurarPunto = async (caso: Caso) => {
+    const punto = estado.value?.puntos.find(
+        (item) => item.id === caso.punto.id,
+    );
+    if (!punto?.cuis_vigente)
         throw new Error(
-            `PV ${caso.punto.codigo}: necesita CUIS y CUFD V3 vigentes.`,
+            `PV ${caso.punto.codigo}: necesita un CUIS V3 vigente.`,
         );
+    if (!punto.cufd_vigente) {
+        progreso.value = `PV ${caso.punto.codigo}: solicitando CUFD V3 con codigoInterno`;
+        const response = await facturacionService.createCufd({
+            sucursal_id: caso.punto.sucursal_id,
+            punto_venta_id: caso.punto.id,
+            forzar_nuevo: true,
+        });
+        if (!response.data.codigo_interno)
+            throw new Error('SIAT no devolvió un CUFD V3 con codigoInterno.');
+        await actualizar();
+    }
 };
 const crearEvento = async (caso: Caso, etapa: 13 | 14): Promise<number> => {
-    if (caso.punto.evento_activo)
+    if (
+        estado.value?.puntos.find((item) => item.id === caso.punto.id)
+            ?.evento_activo
+    )
         throw new Error(
             `PV ${caso.punto.codigo}: ya hay una contingencia activa. Revísala antes de crear otro evento.`,
         );
@@ -236,7 +254,7 @@ const ejecutar = async (clave: string, tarea: () => Promise<void>) => {
 
 const ejecutarEventos = (caso: Caso) =>
     ejecutar(`13-${caso.punto.id}-${caso.codigo}`, async () => {
-        verificarPunto(caso);
+        await asegurarPunto(caso);
         while (registrados(caso) < 5 && !detener.value) {
             let pendiente = eventos(13, caso).find(
                 (item) => !item.codigo_recepcion,
@@ -265,7 +283,7 @@ const ejecutarEventos = (caso: Caso) =>
 
 const ejecutarPaquete = (caso: Caso) =>
     ejecutar(`14-${caso.punto.id}-${caso.codigo}`, async () => {
-        verificarPunto(caso);
+        await asegurarPunto(caso);
         const objetivo = caso.punto.codigo === 0 ? 1 : 500;
         let evento: Evento | undefined = eventos(14, caso)[0];
         if (!evento) {
@@ -275,6 +293,23 @@ const ejecutarPaquete = (caso: Caso) =>
         if (!evento)
             throw new Error('El evento creado no aparece en el estado.');
         const eventoId = evento.id;
+        if (evento.estado === 'activo_local' && !evento.cufd_valido) {
+            if (evento.facturas > 0)
+                throw new Error(
+                    'El evento ya tiene facturas con un CUFD incompleto. Revisa el evento antes de continuar.',
+                );
+            progreso.value = `PV ${caso.punto.codigo}: reparando el CUFD del evento abierto`;
+            await apiClient.post(
+                `/api/facturacion/pruebas-siat-v3/eventos/${eventoId}/reparar-cufd`,
+                {},
+            );
+            await actualizar();
+            evento = eventos(14, caso).find((item) => item.id === eventoId);
+            if (!evento?.cufd_valido)
+                throw new Error(
+                    'El evento aún no tiene un CUFD V3 con codigoInterno.',
+                );
+        }
         if (evento.facturas > objetivo)
             throw new Error(
                 `El evento ya tiene ${evento.facturas} facturas; este caso requiere ${objetivo}.`,

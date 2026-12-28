@@ -83,6 +83,11 @@ class CufdRepository
                     ->orWhere('codigo', '')
                     ->orWhereNull('codigo_control')
                     ->orWhere('codigo_control', '')
+                    ->orWhere(fn ($versionQuery) => $versionQuery
+                        ->where('siat_version', 'v3')
+                        ->where(fn ($internoQuery) => $internoQuery
+                            ->whereNull('codigo_interno')
+                            ->orWhere('codigo_interno', '')))
                     ->orWhereIn('codigo_respuesta', ['SIAT_OBSERVADA', 'SOAP_FAULT', 'SOAP_OPERATION_NOT_CONFIGURED']);
             })
             ->update(['estado' => false]);
@@ -142,6 +147,8 @@ class CufdRepository
             ->where('punto_venta_id', $puntoVentaId)
             ->where('ambiente_facturacion', $ambiente)
             ->where('siat_version', \App\Support\SiatVersion::current())
+            ->where('estado', true)
+            ->where(fn ($query) => $query->whereNull('fecha_vigencia')->orWhere('fecha_vigencia', '>=', now()))
             ->latest('created_at')
             ->latest('id')
             ->first();
@@ -182,6 +189,12 @@ class CufdRepository
             ->where('codigo', '<>', '')
             ->whereNotNull('codigo_control')
             ->where('codigo_control', '<>', '')
+            ->where(fn ($versionQuery) => $versionQuery
+                ->whereNull('siat_version')
+                ->orWhere('siat_version', '<>', 'v3')
+                ->orWhere(fn ($internoQuery) => $internoQuery
+                    ->whereNotNull('codigo_interno')
+                    ->where('codigo_interno', '<>', '')))
             ->where(function ($innerQuery) {
                 $innerQuery->whereNull('codigo_respuesta')
                     ->orWhere('codigo_respuesta', '')
