@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button';
 import ModulePageLayout from '@/layouts/modules/ModulePageLayout.vue';
+import PruebasSiatV3Contingencia from '@/src/components/facturacion/PruebasSiatV3Contingencia.vue';
 import PruebasSiatV3Etapas from '@/src/components/facturacion/PruebasSiatV3Etapas.vue';
 import { apiClient } from '@/src/services/apiClient';
 import { facturacionService } from '@/src/services/facturacionService';
@@ -421,6 +422,7 @@ onMounted(cargar);
             </section>
 
             <PruebasSiatV3Etapas />
+            <PruebasSiatV3Contingencia />
 
             <section v-if="estado" class="company-panel p-5">
                 <h2 class="text-lg font-semibold">

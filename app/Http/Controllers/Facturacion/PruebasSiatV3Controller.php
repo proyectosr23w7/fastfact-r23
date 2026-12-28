@@ -11,19 +11,24 @@ use App\Models\Configuracion\PuntoVenta;
 use App\Models\Cufd;
 use App\Models\Cuis;
 use App\Models\EventoSignificativo;
+use App\Models\EventoSignificativoPaquete;
 use App\Models\Factura;
 use App\Models\FacturaAnulacion;
 use App\Models\SiatSincronizacion;
 use App\Models\SinMetodoPago;
 use App\Models\SinMotivoAnulacion;
 use App\Support\SiatVersion;
+use App\Services\Facturacion\SiatClientService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PruebasSiatV3Controller extends Controller
 {
     private const ORIGEN_PRUEBA = 'siat_v3_piloto_prueba';
+    private const EVENTO_ETAPA_13 = 'SIAT_V3_ETAPA_13';
+    private const EVENTO_ETAPA_14 = 'SIAT_V3_ETAPA_14';
 
     public function index(): Response
     {
@@ -88,6 +93,14 @@ class PruebasSiatV3Controller extends Controller
             ->filter(fn (SinMetodoPago $metodo) => ! SiatMetodoPagoHelper::requiresCardNumber((string) $metodo->codigo_clasificador, $metodo->descripcion)
                 && ! SiatMetodoPagoHelper::requiresGiftCardAmount((string) $metodo->codigo_clasificador, $metodo->descripcion))
             ->values();
+        $eventosPrueba = EventoSignificativo::query()
+            ->whereIn('punto_venta_id', $ids)
+            ->where('ambiente_facturacion', 'piloto')
+            ->where('siat_version', 'v3')
+            ->whereIn('observacion_interna', [self::EVENTO_ETAPA_13, self::EVENTO_ETAPA_14])
+            ->withCount('facturas')
+            ->with(['paquetes' => fn ($query) => $query->select('id', 'evento_significativo_id', 'cantidad_facturas', 'codigo_recepcion', 'estado', 'datos_respuesta_validacion')])
+            ->orderBy('id')->get();
 
         return response()->json(['data' => [
             'configuracion' => [
@@ -147,6 +160,23 @@ class PruebasSiatV3Controller extends Controller
                 ];
             })->values(),
             'evidencia' => [
+                'eventos_prueba' => $eventosPrueba->map(fn (EventoSignificativo $evento) => [
+                    'id' => $evento->id,
+                    'etapa' => $evento->observacion_interna === self::EVENTO_ETAPA_13 ? 13 : 14,
+                    'punto_venta_id' => $evento->punto_venta_id,
+                    'codigo_evento' => (string) $evento->codigo_evento,
+                    'estado' => $evento->estado,
+                    'codigo_recepcion' => $evento->codigo_recepcion,
+                    'facturas' => (int) $evento->facturas_count,
+                    'paquetes' => $evento->paquetes->map(fn (EventoSignificativoPaquete $paquete) => [
+                        'id' => $paquete->id,
+                        'cantidad_facturas' => (int) $paquete->cantidad_facturas,
+                        'codigo_recepcion' => $paquete->codigo_recepcion,
+                        'estado' => $paquete->estado,
+                        'validaciones' => (($paquete->datos_respuesta_validacion['success'] ?? false) === true ? 1 : 0)
+                            + count($paquete->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []),
+                    ])->values(),
+                ])->values(),
                 'facturas_prueba' => $facturasPrueba->map(fn (Factura $factura) => [
                     'id' => $factura->id,
                     'punto_venta_id' => $factura->punto_venta_id,
@@ -171,6 +201,59 @@ class PruebasSiatV3Controller extends Controller
                         'punto_venta_id' => $factura->punto_venta_id,
                     ]),
             ],
+        ]]);
+    }
+
+    public function validarPaquetePrueba(Request $request, EventoSignificativoPaquete $paquete, SiatClientService $client): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $paquete->load('eventoSignificativo.sucursal', 'eventoSignificativo.puntoVenta');
+        $evento = $paquete->eventoSignificativo;
+        abort_unless($evento
+            && $evento->siat_version === 'v3'
+            && $evento->ambiente_facturacion === 'piloto'
+            && $evento->observacion_interna === self::EVENTO_ETAPA_14
+            && (int) $evento->sucursal?->codigo === 0
+            && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
+        abort_unless(filled($paquete->codigo_recepcion), 422, 'El paquete todavía no tiene código de recepción SIAT.');
+
+        $paquetes = EventoSignificativoPaquete::query()
+            ->whereNotNull('codigo_recepcion')
+            ->whereHas('eventoSignificativo', fn ($query) => $query
+                ->where('punto_venta_id', $evento->punto_venta_id)
+                ->where('ambiente_facturacion', 'piloto')
+                ->where('siat_version', 'v3')
+                ->where('observacion_interna', self::EVENTO_ETAPA_14))
+            ->get(['datos_respuesta_validacion']);
+        abort_if($paquetes->count() < 4, 422, 'Envía primero los cuatro paquetes de este punto de venta.');
+        $validaciones = $paquetes->sum(fn (EventoSignificativoPaquete $registro) =>
+            (($registro->datos_respuesta_validacion['success'] ?? false) === true ? 1 : 0)
+            + count($registro->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []));
+        abort_if($validaciones >= 7, 422, 'Ya se registraron las 7 validaciones de este punto de venta.');
+
+        $respuesta = $client->validacionRecepcionPaqueteFactura([
+            'sucursal_id' => $evento->sucursal_id,
+            'punto_venta_id' => $evento->punto_venta_id,
+            'codigo_recepcion' => $paquete->codigo_recepcion,
+        ]);
+        abort_unless(($respuesta['success'] ?? false) === true, 422,
+            'SIAT no confirmó la validación: '.($respuesta['message'] ?? 'Sin detalle disponible.'));
+
+        $datos = $paquete->datos_respuesta_validacion ?? [];
+        $historial = $datos['pruebas_v3_validaciones_extra'] ?? [];
+        $historial[] = [
+            'codigo' => $respuesta['code'] ?? null,
+            'mensaje' => $respuesta['message'] ?? null,
+            'fecha' => now(config('app.timezone'))->toIso8601String(),
+            'user_id' => $request->user()?->id,
+        ];
+        $datos['pruebas_v3_validaciones_extra'] = $historial;
+        $paquete->update(['datos_respuesta_validacion' => $datos]);
+
+        return response()->json(['success' => true, 'data' => [
+            'codigo' => $respuesta['code'] ?? null,
+            'mensaje' => $respuesta['message'] ?? null,
+            'validaciones' => $validaciones + 1,
         ]]);
     }
 
