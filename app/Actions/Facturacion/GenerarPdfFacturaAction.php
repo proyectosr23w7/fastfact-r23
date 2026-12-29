@@ -30,7 +30,9 @@ class GenerarPdfFacturaAction
         $empresa = Empresa::query()->first();
         $tipoImpresion = $formato ?? (string) ($factura->puntoVenta?->tipo_impresion ?? 'ticket');
 
-        $pdf = match ($tipoImpresion) {
+        $pdf = ($factura->siat_version === 'v3' && in_array($tipoImpresion, ['carta', 'rollo'], true))
+            ? (new GenerarPdfFacturaV3Action)($factura, $empresa, $tipoImpresion)
+            : match ($tipoImpresion) {
             'carta' => $this->buildHoja($factura, $empresa, 'carta'),
             'media_carta' => $this->buildHoja($factura, $empresa, 'media_carta'),
             'rollo' => $this->buildRollo($factura, $empresa),
