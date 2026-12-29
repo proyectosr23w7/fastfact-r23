@@ -32,6 +32,7 @@ class PruebasSiatV3Controller extends Controller
     private const ORIGEN_PRUEBA = 'siat_v3_piloto_prueba';
     private const EVENTO_ETAPA_13 = 'SIAT_V3_ETAPA_13';
     private const EVENTO_ETAPA_14 = 'SIAT_V3_ETAPA_14';
+    private const EVENTO_VALIDACION = 'SIAT_V3_ETAPA_14_VALIDACION';
 
     public function index(): Response
     {
@@ -106,7 +107,7 @@ class PruebasSiatV3Controller extends Controller
             ->whereIn('punto_venta_id', $ids)
             ->where('ambiente_facturacion', 'piloto')
             ->where('siat_version', 'v3')
-            ->whereIn('observacion_interna', [self::EVENTO_ETAPA_13, self::EVENTO_ETAPA_14])
+            ->whereIn('observacion_interna', [self::EVENTO_ETAPA_13, self::EVENTO_ETAPA_14, self::EVENTO_VALIDACION])
             ->withCount('facturas')
             ->with('cufdEvento:id,codigo_interno')
             ->with(['paquetes' => fn ($query) => $query->select('id', 'evento_significativo_id', 'cantidad_facturas', 'codigo_recepcion', 'estado', 'datos_respuesta_validacion')])
@@ -175,6 +176,11 @@ class PruebasSiatV3Controller extends Controller
                 'eventos_prueba' => $eventosPrueba->map(fn (EventoSignificativo $evento) => [
                     'id' => $evento->id,
                     'etapa' => $evento->observacion_interna === self::EVENTO_ETAPA_13 ? 13 : 14,
+                    'tipo_prueba' => match ($evento->observacion_interna) {
+                        self::EVENTO_ETAPA_13 => 'evento',
+                        self::EVENTO_ETAPA_14 => 'paquete',
+                        default => 'validacion',
+                    },
                     'punto_venta_id' => $evento->punto_venta_id,
                     'codigo_evento' => (string) $evento->codigo_evento,
                     'estado' => $evento->estado,
@@ -190,8 +196,8 @@ class PruebasSiatV3Controller extends Controller
                         'cantidad_facturas' => (int) $paquete->cantidad_facturas,
                         'codigo_recepcion' => $paquete->codigo_recepcion,
                         'estado' => $paquete->estado,
-                        'validaciones' => (($paquete->datos_respuesta_validacion['success'] ?? false) === true ? 1 : 0)
-                            + count($paquete->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []),
+                        'validaciones' => (int) (($paquete->datos_respuesta_validacion['success'] ?? false) === true
+                            || count($paquete->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []) > 0),
                     ])->values(),
                 ])->values(),
                 'facturas_prueba' => $facturasPrueba->map(fn (Factura $factura) => [
@@ -229,12 +235,12 @@ class PruebasSiatV3Controller extends Controller
         abort_unless($evento
             && $evento->siat_version === 'v3'
             && $evento->ambiente_facturacion === 'piloto'
-            && $evento->observacion_interna === self::EVENTO_ETAPA_14
+            && $evento->observacion_interna === self::EVENTO_VALIDACION
             && (int) $evento->sucursal?->codigo === 0
             && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
         abort_unless(filled($paquete->codigo_recepcion), 422, 'El paquete todavía no tiene código de recepción SIAT.');
 
-        $paquetes = EventoSignificativoPaquete::query()
+        $paquetesOriginales = EventoSignificativoPaquete::query()
             ->whereNotNull('codigo_recepcion')
             ->whereHas('eventoSignificativo', fn ($query) => $query
                 ->where('punto_venta_id', $evento->punto_venta_id)
@@ -242,11 +248,22 @@ class PruebasSiatV3Controller extends Controller
                 ->where('siat_version', 'v3')
                 ->where('observacion_interna', self::EVENTO_ETAPA_14))
             ->get(['datos_respuesta_validacion']);
-        abort_if($paquetes->count() < 4, 422, 'Envía primero los cuatro paquetes de este punto de venta.');
-        $validaciones = $paquetes->sum(fn (EventoSignificativoPaquete $registro) =>
-            (($registro->datos_respuesta_validacion['success'] ?? false) === true ? 1 : 0)
-            + count($registro->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []));
+        abort_if($paquetesOriginales->count() < 4, 422, 'Envía primero los cuatro paquetes de este punto de venta.');
+        $paquetesValidados = EventoSignificativoPaquete::query()
+            ->whereNotNull('codigo_recepcion')
+            ->whereHas('eventoSignificativo', fn ($query) => $query
+                ->where('punto_venta_id', $evento->punto_venta_id)
+                ->where('ambiente_facturacion', 'piloto')
+                ->where('siat_version', 'v3')
+                ->whereIn('observacion_interna', [self::EVENTO_ETAPA_14, self::EVENTO_VALIDACION]))
+            ->get(['datos_respuesta_validacion']);
+        $validaciones = $paquetesValidados->filter(fn (EventoSignificativoPaquete $registro) =>
+            ($registro->datos_respuesta_validacion['success'] ?? false) === true
+            || count($registro->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []) > 0)->count();
         abort_if($validaciones >= 7, 422, 'Ya se registraron las 7 validaciones de este punto de venta.');
+        abort_if(($paquete->datos_respuesta_validacion['success'] ?? false) === true
+            || count($paquete->datos_respuesta_validacion['pruebas_v3_validaciones_extra'] ?? []) > 0,
+            422, 'Este paquete ya tiene una validación registrada. Usa otro paquete.');
 
         $respuesta = $client->validacionRecepcionPaqueteFactura([
             'sucursal_id' => $evento->sucursal_id,
@@ -347,6 +364,61 @@ class PruebasSiatV3Controller extends Controller
             && ! $evento->facturas()->exists()
             && ! $evento->paquetes()->exists(), 422,
             'Solo se puede cerrar un evento de etapa 13 abierto y sin facturas ni paquetes.');
+
+        $cerrado = $service->cerrar($evento, [
+            'fecha_fin' => now(config('app.timezone'))->toIso8601String(),
+        ], $request->user());
+
+        return response()->json(['success' => true, 'data' => ['id' => $cerrado->id]]);
+    }
+
+    public function crearEventoValidacion(Request $request, EventoSignificativoService $service): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $data = $request->validate([
+            'sucursal_id' => ['required', 'integer'],
+            'punto_venta_id' => ['required', 'integer'],
+        ]);
+        $punto = PuntoVenta::query()->with('sucursal')->findOrFail($data['punto_venta_id']);
+        abort_unless((int) $punto->sucursal_id === (int) $data['sucursal_id']
+            && (int) $punto->sucursal?->codigo === 0
+            && in_array((int) $punto->codigo, [0, 1], true), 404);
+        $enviados = EventoSignificativoPaquete::query()
+            ->whereNotNull('codigo_recepcion')
+            ->whereHas('eventoSignificativo', fn ($query) => $query
+                ->where('punto_venta_id', $punto->id)
+                ->where('ambiente_facturacion', 'piloto')
+                ->where('siat_version', 'v3')
+                ->where('observacion_interna', self::EVENTO_ETAPA_14))
+            ->count();
+        abort_if($enviados < 4, 422, 'Envía primero los cuatro paquetes originales de este punto de venta.');
+
+        $evento = $service->activar([
+            'sucursal_id' => $punto->sucursal_id,
+            'punto_venta_id' => $punto->id,
+            'codigo_evento' => '1',
+            'descripcion' => '',
+            'fecha_inicio' => now(config('app.timezone'))->toIso8601String(),
+            'observacion_interna' => self::EVENTO_VALIDACION,
+        ], $request->user());
+
+        return response()->json(['success' => true, 'data' => ['id' => $evento->id]], 201);
+    }
+
+    public function cerrarEventoValidacion(Request $request, EventoSignificativo $evento, EventoSignificativoService $service): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $evento->load('sucursal', 'puntoVenta');
+        abort_unless($evento->siat_version === 'v3'
+            && $evento->ambiente_facturacion === 'piloto'
+            && $evento->observacion_interna === self::EVENTO_VALIDACION
+            && (int) $evento->sucursal?->codigo === 0
+            && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
+        abort_unless($evento->estado === 'activo_local'
+            && blank($evento->codigo_recepcion)
+            && $evento->facturas()->count() === 1
+            && ! $evento->paquetes()->exists(), 422,
+            'Este evento debe estar abierto y tener exactamente una factura sin paquete.');
 
         $cerrado = $service->cerrar($evento, [
             'fecha_fin' => now(config('app.timezone'))->toIso8601String(),

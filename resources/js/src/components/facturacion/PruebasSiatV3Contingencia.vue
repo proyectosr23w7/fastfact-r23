@@ -16,6 +16,7 @@ type Punto = {
 type Evento = {
     id: number;
     etapa: number;
+    tipo_prueba: 'evento' | 'paquete' | 'validacion';
     punto_venta_id: number;
     codigo_evento: string;
     estado: string;
@@ -101,11 +102,16 @@ const eventos = (etapa: number, caso: Caso) =>
     estado.value?.evidencia.eventos_prueba.filter(
         (item) =>
             item.etapa === etapa &&
+            item.tipo_prueba === (etapa === 13 ? 'evento' : 'paquete') &&
             item.punto_venta_id === caso.punto.id &&
             item.codigo_evento === caso.codigo,
     ) ?? [];
 const registrados = (caso: Caso) =>
     eventos(13, caso).filter((item) => Boolean(item.codigo_recepcion)).length;
+const eventosValidacion = (punto: Punto) =>
+    estado.value?.evidencia.eventos_prueba.filter(
+        (item) => item.tipo_prueba === 'validacion' && item.punto_venta_id === punto.id,
+    ) ?? [];
 const paquete = (caso: Caso) =>
     eventos(14, caso)
         .flatMap((item) => item.paquetes)
@@ -116,14 +122,20 @@ const paquete = (caso: Caso) =>
         );
 const paquetesEnviados = (punto: Punto) =>
     estado.value?.evidencia.eventos_prueba
-        .filter((item) => item.etapa === 14 && item.punto_venta_id === punto.id)
+        .filter((item) => item.tipo_prueba === 'paquete' && item.punto_venta_id === punto.id)
         .flatMap((item) => item.paquetes)
         .filter((item) => Boolean(item.codigo_recepcion)).length ?? 0;
-const validaciones = (punto: Punto) =>
+const validacionesOriginales = (punto: Punto) =>
     estado.value?.evidencia.eventos_prueba
-        .filter((item) => item.etapa === 14 && item.punto_venta_id === punto.id)
+        .filter((item) => item.tipo_prueba === 'paquete' && item.punto_venta_id === punto.id)
         .flatMap((item) => item.paquetes)
-        .reduce((total, item) => total + item.validaciones, 0) ?? 0;
+        .filter((item) => item.codigo_recepcion && item.validaciones > 0).length ?? 0;
+const validacionesNuevas = (punto: Punto) =>
+    eventosValidacion(punto)
+        .flatMap((item) => item.paquetes)
+        .filter((item) => item.codigo_recepcion && item.validaciones > 0).length;
+const validaciones = (punto: Punto) =>
+    validacionesOriginales(punto) + validacionesNuevas(punto);
 const fecha = () => new Date().toISOString();
 
 const actualizar = async () => {
@@ -198,7 +210,7 @@ const recuperar = async (id: number) => {
     await facturacionService.processRecoveryEvento(id);
     await actualizar();
 };
-const datosFactura = (caso: Caso) => {
+const datosFactura = (caso: Caso, tipo: 'paquete' | 'validacion' = 'paquete') => {
     const producto = articulo.value;
     if (
         !clienteId.value ||
@@ -211,9 +223,9 @@ const datosFactura = (caso: Caso) => {
         );
     }
     return {
-        origen: 'siat_v3_piloto_paquete',
-        referencia_externa: `SIATV3-P14-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-        observacion: `Prueba SIAT V3 paquete evento ${caso.codigo}`,
+        origen: tipo === 'validacion' ? 'siat_v3_piloto_validacion' : 'siat_v3_piloto_paquete',
+        referencia_externa: `SIATV3-${tipo === 'validacion' ? 'VAL' : 'P14'}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        observacion: `Prueba SIAT V3 ${tipo} evento ${caso.codigo}`,
         cliente_id: Number(clienteId.value),
         sucursal_id: caso.punto.sucursal_id,
         punto_venta_id: caso.punto.id,
@@ -409,28 +421,77 @@ const ejecutarPaquete = (caso: Caso) =>
 
 const validar = (punto: Punto) =>
     ejecutar(`validar-${punto.id}`, async () => {
+        const caso = { punto, codigo: '1' };
+        await asegurarPunto(caso);
         if (paquetesEnviados(punto) < 4)
             throw new Error(
                 `PV ${punto.codigo}: envía primero los cuatro paquetes.`,
             );
-        while (validaciones(punto) < 7 && !detener.value) {
-            const disponible = estado.value?.evidencia.eventos_prueba
-                .filter(
-                    (item) =>
-                        item.etapa === 14 && item.punto_venta_id === punto.id,
-                )
-                .flatMap((item) => item.paquetes)
-                .find((item) => item.codigo_recepcion);
-            if (!disponible)
-                throw new Error(
-                    `PV ${punto.codigo}: envía primero al menos un paquete.`,
-                );
-            progreso.value = `Etapa 14 · validación PV ${punto.codigo} · ${validaciones(punto) + 1}/7`;
-            await apiClient.post(
-                `/api/facturacion/pruebas-siat-v3/paquetes/${disponible.id}/validar`,
-                {},
+        if (validacionesOriginales(punto) < 4)
+            throw new Error(`PV ${punto.codigo}: primero deben confirmarse las cuatro validaciones de los paquetes originales.`);
+        while (validacionesNuevas(punto) < 3 && !detener.value) {
+            let pendiente = eventosValidacion(punto).find(
+                (item) => !item.paquetes.some((paquete) => paquete.codigo_recepcion && paquete.validaciones > 0),
             );
-            await actualizar();
+            if (!pendiente) {
+                datosFactura(caso, 'validacion');
+                const response = await apiClient.post<{ id: number }>(
+                    '/api/facturacion/pruebas-siat-v3/eventos-validacion',
+                    { sucursal_id: punto.sucursal_id, punto_venta_id: punto.id },
+                );
+                await actualizar();
+                pendiente = eventosValidacion(punto).find((item) => item.id === response.data.id);
+            }
+            if (!pendiente)
+                throw new Error('El evento de validación no aparece en el estado. Actualiza antes de continuar.');
+            const eventoId = pendiente.id;
+            progreso.value = `Etapa 14 · paquete nuevo PV ${punto.codigo} · ${validacionesNuevas(punto) + 1}/3`;
+
+            if (pendiente.estado === 'activo_local') {
+                if (pendiente.facturas === 0) {
+                    const response = await facturacionService.emitirFacturaDirecta(
+                        datosFactura(caso, 'validacion'),
+                    );
+                    if (Number(response.data.codigo_emision) !== 2 || response.data.estado_factura !== 'pendiente_envio')
+                        throw new Error('La factura del paquete nuevo no quedó pendiente de envío fuera de línea.');
+                    await actualizar();
+                }
+                pendiente = eventosValidacion(punto).find((item) => item.id === eventoId);
+                if (pendiente?.facturas !== 1)
+                    throw new Error('El evento de validación debe tener exactamente una factura antes de cerrarlo.');
+                if (detener.value) return;
+                await apiClient.post(
+                    `/api/facturacion/pruebas-siat-v3/eventos/${eventoId}/cerrar-validacion`,
+                    {},
+                );
+                await actualizar();
+                await new Promise((resolve) => setTimeout(resolve, 3000));
+            }
+
+            pendiente = eventosValidacion(punto).find((item) => item.id === eventoId);
+            if (!pendiente)
+                throw new Error('No se pudo consultar el evento antes de enviar el paquete nuevo.');
+            if (pendiente.facturas !== 1)
+                throw new Error('El paquete nuevo requiere exactamente una factura.');
+            if (!pendiente.paquetes.some((item) => item.codigo_recepcion)) {
+                progreso.value = `Etapa 14 · enviando paquete nuevo PV ${punto.codigo} · ${validacionesNuevas(punto) + 1}/3`;
+                await recuperar(eventoId);
+            }
+            pendiente = eventosValidacion(punto).find((item) => item.id === eventoId);
+            const paqueteNuevo = pendiente?.paquetes.find((item) => item.codigo_recepcion);
+            if (!paqueteNuevo || paqueteNuevo.cantidad_facturas !== 1)
+                throw new Error('SIAT no confirmó la recepción del paquete nuevo de una factura.');
+            if (paqueteNuevo.validaciones === 0) {
+                progreso.value = `Etapa 14 · validando paquete nuevo PV ${punto.codigo} · ${validacionesNuevas(punto) + 1}/3`;
+                await apiClient.post(
+                    `/api/facturacion/pruebas-siat-v3/paquetes/${paqueteNuevo.id}/validar`,
+                    {},
+                );
+                await actualizar();
+            }
+            if (!eventosValidacion(punto).find((item) => item.id === eventoId)
+                ?.paquetes.some((item) => item.codigo_recepcion && item.validaciones > 0))
+                throw new Error('SIAT no confirmó la validación del paquete nuevo. Puedes reanudar este evento.');
         }
     });
 
@@ -479,7 +540,8 @@ onMounted(cargar);
         <p class="text-sm text-muted-foreground">
             Etapa 13: cinco registros por código y punto. Etapa 14: un paquete
             por código y punto (PV 0: 1 factura; PV 1: 500 facturas) y siete
-            validaciones por punto. Las facturas se crean en piloto y permanecen
+            validaciones por punto. Las tres validaciones adicionales de cada PV
+            usan tres paquetes nuevos de una factura cada uno. Las facturas se crean en piloto y permanecen
             en la base de datos.
         </p>
         <div v-if="estado" class="grid gap-3 md:grid-cols-2">
@@ -607,16 +669,17 @@ onMounted(cargar);
                     {{ Math.min(validaciones(punto), 7) }}/7</strong
                 >
                 <p>Paquetes enviados: {{ paquetesEnviados(punto) }}/4</p>
+                <p>Paquetes nuevos validados: {{ validacionesNuevas(punto) }}/3</p>
                 <div class="mt-2">
                     <Button
                         size="sm"
                         :disabled="
                             Boolean(ejecutando) ||
                             paquetesEnviados(punto) < 4 ||
-                            validaciones(punto) >= 7
+                            validacionesNuevas(punto) >= 3
                         "
                         @click="validar(punto)"
-                        >Validar pendientes</Button
+                        >Crear y validar paquetes nuevos</Button
                     >
                 </div>
             </div>
@@ -650,7 +713,7 @@ onMounted(cargar);
                             :key="evento.id"
                             class="border-b"
                         >
-                            <td class="p-2">{{ evento.etapa }}</td>
+                            <td class="p-2">{{ evento.etapa }}{{ evento.tipo_prueba === 'validacion' ? ' · validación' : '' }}</td>
                             <td class="p-2">
                                 {{
                                     matriz.find(
