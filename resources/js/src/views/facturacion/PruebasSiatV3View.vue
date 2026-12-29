@@ -28,7 +28,7 @@ type Factura = {
     punto_venta_id: number;
 };
 type Estado = {
-    configuracion: { soap: boolean; token: boolean; codigo_sistema: boolean };
+    configuracion: { soap: boolean; php_version: string; php_sapi: string; token: boolean; codigo_sistema: boolean };
     catalogos_requeridos: number;
     rondas_requeridas: number;
     puntos: Punto[];
@@ -220,7 +220,7 @@ onMounted(cargar);
                     <div
                         v-for="item in [
                             {
-                                label: 'PHP SOAP',
+                                label: `PHP SOAP · ${estado.configuracion.php_version} · ${estado.configuracion.php_sapi}`,
                                 ok: estado.configuracion.soap,
                             },
                             {

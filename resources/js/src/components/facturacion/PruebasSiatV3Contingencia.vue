@@ -170,14 +170,23 @@ const crearEvento = async (caso: Caso, etapa: 13 | 14): Promise<number> => {
         throw new Error(
             `PV ${caso.punto.codigo}: ya hay una contingencia activa. Revísala antes de crear otro evento.`,
         );
-    const response = await facturacionService.createEvento({
-        sucursal_id: caso.punto.sucursal_id,
-        punto_venta_id: caso.punto.id,
-        codigo_evento: caso.codigo,
-        descripcion: descripciones[caso.codigo],
-        fecha_inicio: fecha(),
-        observacion_interna: `SIAT_V3_ETAPA_${etapa}`,
-    });
+    const response = etapa === 13
+        ? await apiClient.post<{ id: number }>(
+              '/api/facturacion/pruebas-siat-v3/eventos-etapa-13',
+              {
+                  sucursal_id: caso.punto.sucursal_id,
+                  punto_venta_id: caso.punto.id,
+                  codigo_evento: caso.codigo,
+              },
+          )
+        : await facturacionService.createEvento({
+              sucursal_id: caso.punto.sucursal_id,
+              punto_venta_id: caso.punto.id,
+              codigo_evento: caso.codigo,
+              descripcion: descripciones[caso.codigo],
+              fecha_inicio: fecha(),
+              observacion_interna: `SIAT_V3_ETAPA_${etapa}`,
+          });
     await actualizar();
     return Number(response.data.id);
 };
@@ -280,9 +289,15 @@ const ejecutarEventos = (caso: Caso) =>
             if (!pendiente)
                 throw new Error('No se pudo consultar el evento corregido. Actualiza antes de continuar.');
             if (pendiente?.estado === 'activo_local') {
-                // DATETIME sin fracciones: SIAT debe recibir dos segundos distintos.
+                // Inicio y fin se fijan en el servidor; DATETIME guarda segundos enteros.
                 await new Promise((resolve) => setTimeout(resolve, 2200));
-                await cerrar(pendiente.id);
+                await apiClient.post(
+                    `/api/facturacion/pruebas-siat-v3/eventos/${pendiente.id}/cerrar-etapa-13`,
+                    {},
+                );
+                await actualizar();
+                // Deja margen para que SIAT no reciba un fin todavía futuro.
+                await new Promise((resolve) => setTimeout(resolve, 3000));
             }
             if (!pendiente.codigo_recepcion) await recuperar(pendiente.id);
             if (

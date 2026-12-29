@@ -19,6 +19,7 @@ use App\Models\SinMetodoPago;
 use App\Models\SinMotivoAnulacion;
 use App\Repositories\Facturacion\CufdRepository;
 use App\Services\Facturacion\CufdService;
+use App\Services\Facturacion\EventoSignificativoService;
 use App\Support\SiatVersion;
 use App\Services\Facturacion\SiatClientService;
 use Illuminate\Http\JsonResponse;
@@ -114,6 +115,8 @@ class PruebasSiatV3Controller extends Controller
         return response()->json(['data' => [
             'configuracion' => [
                 'soap' => extension_loaded('soap'),
+                'php_version' => PHP_VERSION,
+                'php_sapi' => PHP_SAPI,
                 'token' => filled($configuracion->tokenSiatActivo()),
                 'codigo_sistema' => filled($configuracion->codigo_sistema),
             ],
@@ -304,6 +307,52 @@ class PruebasSiatV3Controller extends Controller
         ]);
 
         return response()->json(['success' => true, 'data' => ['evento_id' => $evento->id, 'reparado' => true]]);
+    }
+
+    public function crearEventoEtapa13(Request $request, EventoSignificativoService $service): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $data = $request->validate([
+            'sucursal_id' => ['required', 'integer'],
+            'punto_venta_id' => ['required', 'integer'],
+            'codigo_evento' => ['required', 'string', 'in:1,2,3,4'],
+        ]);
+        $punto = PuntoVenta::query()->with('sucursal')->findOrFail($data['punto_venta_id']);
+        abort_unless((int) $punto->sucursal_id === (int) $data['sucursal_id']
+            && (int) $punto->sucursal?->codigo === 0
+            && in_array((int) $punto->codigo, [0, 1], true), 404);
+
+        $evento = $service->activar([
+            'sucursal_id' => $punto->sucursal_id,
+            'punto_venta_id' => $punto->id,
+            'codigo_evento' => $data['codigo_evento'],
+            'descripcion' => '',
+            'fecha_inicio' => now(config('app.timezone'))->toIso8601String(),
+            'observacion_interna' => self::EVENTO_ETAPA_13,
+        ], $request->user());
+
+        return response()->json(['success' => true, 'data' => ['id' => $evento->id]], 201);
+    }
+
+    public function cerrarEventoEtapa13(Request $request, EventoSignificativo $evento, EventoSignificativoService $service): JsonResponse
+    {
+        $this->asegurarPilotoV3();
+        $evento->load('sucursal', 'puntoVenta');
+        abort_unless($evento->siat_version === 'v3'
+            && $evento->ambiente_facturacion === 'piloto'
+            && $evento->observacion_interna === self::EVENTO_ETAPA_13
+            && (int) $evento->sucursal?->codigo === 0
+            && in_array((int) $evento->puntoVenta?->codigo, [0, 1], true), 404);
+        abort_unless($evento->estado === 'activo_local'
+            && ! $evento->facturas()->exists()
+            && ! $evento->paquetes()->exists(), 422,
+            'Solo se puede cerrar un evento de etapa 13 abierto y sin facturas ni paquetes.');
+
+        $cerrado = $service->cerrar($evento, [
+            'fecha_fin' => now(config('app.timezone'))->toIso8601String(),
+        ], $request->user());
+
+        return response()->json(['success' => true, 'data' => ['id' => $cerrado->id]]);
     }
 
     public function reiniciarFechasEventoPrueba(EventoSignificativo $evento, CufdRepository $repository): JsonResponse

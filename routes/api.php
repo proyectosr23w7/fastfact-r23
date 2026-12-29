@@ -165,6 +165,10 @@ Route::middleware(['web', 'auth'])->prefix('ventas')->group(function () {
 Route::middleware(['web', 'auth'])->prefix('facturacion')->group(function () {
     Route::get('pruebas-siat-v3/estado', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'estado'])
         ->middleware('superadmin');
+    Route::post('pruebas-siat-v3/eventos-etapa-13', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'crearEventoEtapa13'])
+        ->middleware('superadmin');
+    Route::post('pruebas-siat-v3/eventos/{evento}/cerrar-etapa-13', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'cerrarEventoEtapa13'])
+        ->middleware('superadmin');
     Route::post('pruebas-siat-v3/paquetes/{paquete}/validar', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'validarPaquetePrueba'])
         ->middleware('superadmin');
     Route::post('pruebas-siat-v3/eventos/{evento}/reparar-cufd', [\App\Http\Controllers\Facturacion\PruebasSiatV3Controller::class, 'repararCufdEventoPrueba'])
